@@ -48,7 +48,7 @@ const domainErrors = [
 
 function createForm(): FormData {
   const form = new FormData();
-  form.set('email', 'Ada@AzNews.com.br');
+  form.set('email', '  Ada@AzNews.com.br  ');
   form.set('role', 'editor');
   form.set('userId', 'intruso');
   return form;

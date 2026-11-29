@@ -16,7 +16,7 @@ import { getContainer } from '../../server/container';
 const roleField = z.enum(roles);
 
 const createFields = z.object({
-  email: z.email('Informe um e-mail válido.'),
+  email: z.string().trim().pipe(z.email('Informe um e-mail válido.')),
   role: roleField,
 });
 
