@@ -4,15 +4,22 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3000",
-    "build": "next build",
+    "dev": "next dev --webpack --port 3000",
+    "build": "next build --webpack",
     "start": "next start --port 3000",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
+    "@az-news/adapters": "workspace:*",
+    "@az-news/core": "workspace:*",
+    "@az-news/db": "workspace:*",
+    "better-auth": "1.7.28",
+    "drizzle-orm": "0.45.4",
     "next": "16.4.6",
+    "nodemailer": "10.6.1",
+    "pg": "8.23.1",
     "pino": "10.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -22,6 +29,8 @@
   "devDependencies": {
     "@az-news/config": "workspace:*",
     "@types/node": "24.19.2",
+    "@types/nodemailer": "8.0.2",
+    "@types/pg": "8.23.1",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "eslint": "10.15.0",

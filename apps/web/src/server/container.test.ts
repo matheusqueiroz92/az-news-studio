@@ -4,7 +4,7 @@ import { readWebEnv } from './container';
 
 const appPassword = 'senha-super-secreta';
 const webhookSecret = 'segredo-do-webhook';
-const authSecret = 'segredo-de-auth';
+const authSecret = '0123456789abcdef0123456789abcdef';
 
 function completeEnv(): Record<string, string> {
   return {
@@ -44,6 +44,21 @@ describe('readWebEnv', () => {
       expect(message).not.toContain(authSecret);
       expect(message).not.toContain('postgres://');
       expect(message).not.toContain('redis://');
+    }
+  });
+
+  it('deve recusar BETTER_AUTH_SECRET com menos de 32 caracteres', () => {
+    const source = completeEnv();
+    const shortSecret = 'segredo-curto';
+    source.BETTER_AUTH_SECRET = shortSecret;
+
+    try {
+      readWebEnv(source);
+      expect.unreachable();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      expect(message).toContain('BETTER_AUTH_SECRET');
+      expect(message).not.toContain(shortSecret);
     }
   });
 });
