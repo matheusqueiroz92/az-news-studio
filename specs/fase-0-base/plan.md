@@ -541,6 +541,8 @@ Dev: `tsx`. A imagem de produção empacota com tsup na T25.
   - `apps/web/src/lib/auth-client.ts`
   - `apps/web/src/app/login/page.tsx`
   - `apps/web/src/app/login/actions.ts`
+  - `apps/web/src/proxy.ts` (só redireciona para `/login` quem não tem cookie de sessão; a checagem real fica no helper de sessão)
+  - `apps/web/src/app/sair/actions.ts` (botão de sair)
   - `apps/web/src/server/container.ts`
   - `.env.example` (comentário do formato de `EMAIL_SERVER` se ainda não estiver claro)
 - Testes esperados:
@@ -548,14 +550,15 @@ Dev: `tsx`. A imagem de produção empacota com tsup na T25.
   - deve autorizar quando a caixa do e-mail difere da cadastrada
   - deve recusar e-mail que não está cadastrado
   - deve recusar usuário inativo
+  - deve recusar `BETTER_AUTH_SECRET` com menos de 32 caracteres
   - deve montar a linha `auth.sign_in` com o id do usuário e channel `web` quando a sessão é criada
-- Critério de pronto: Better Auth com adaptador Drizzle (`usePlural: true`), sessões no banco e plugin de link mágico com a criação automática de usuário **desligada**; a função `sendMagicLink` chama a política testada **antes** de enviar (e-mail desconhecido ou inativo não recebe link) e envia via Nodemailer (`EMAIL_SERVER`, `EMAIL_FROM`); `role` e `active` disponíveis no helper de sessão do servidor, **lidos do banco a cada requisição** (ver decisão abaixo), nunca guardados no cookie; rota `[...all]` com o handler do Better Auth para Next.js; página de login em português diz quando o e-mail não pode entrar; Mailpit (`smtp://localhost:1025`) recebe o link com a web rodando no host; variáveis `BETTER_AUTH_SECRET` e `BETTER_AUTH_URL`.
+- Critério de pronto: Better Auth com adaptador Drizzle (`usePlural: true`), sessões no banco e plugin de link mágico com a criação automática de usuário **desligada**; a função `sendMagicLink` chama a política testada **antes** de enviar (e-mail desconhecido ou inativo não recebe link) e envia via Nodemailer (`EMAIL_SERVER`, `EMAIL_FROM`); `role` e `active` disponíveis no helper de sessão do servidor, **lidos do banco a cada requisição** (ver decisão abaixo), nunca guardados no cookie; rota `[...all]` com o handler do Better Auth para Next.js; página de login em português mostra sempre a mesma mensagem, "Se o e-mail estiver cadastrado, você receberá um link de acesso", para e-mail cadastrado, desconhecido ou inativo, para não revelar quem tem acesso (a recusa se confere pelo e-mail que não sai, não pela tela); Mailpit (`smtp://localhost:1025`) recebe o link com a web rodando no host; variáveis `BETTER_AUTH_SECRET` (mínimo de 32 caracteres, validado pelo container) e `BETTER_AUTH_URL`.
 - Requisitos: RF-01; critério "login por link mágico funciona para e-mail cadastrado e é recusado para não cadastrado"; RF-06 (`auth.sign_in`).
 - Commit sugerido: `feat(web): entra com link mágico só para e-mail cadastrado`
 
 **Decisão (2026-11-25, revisão da T05):** `role` e `active` do usuário logado são lidos do banco **a cada requisição autenticada** (no helper que obtém a sessão no servidor), nunca de um valor guardado no cookie ou em cache da sessão. Usuário desativado perde o acesso na requisição seguinte; admin rebaixado perde as páginas de admin na hora. Teste esperado: "deve negar acesso quando o usuário da sessão foi desativado depois do login".
 
-Verificação manual desta tarefa: seed aplicado, pedir link do admin, abrir o Mailpit em `http://localhost:8025`, entrar, pedir link de um e-mail desconhecido e ver a recusa.
+Verificação manual desta tarefa: seed aplicado, pedir link do admin, abrir o Mailpit em `http://localhost:8025`, entrar, pedir link de um e-mail desconhecido e conferir que a tela mostra a mesma mensagem do sucesso e que nenhum e-mail chega ao Mailpit.
 
 ## T20 — Tela Usuários
 
