@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { PostgresAuditLog, PostgresUserRepository } from '@az-news/adapters';
+import { ManageUsers, type ClockPort } from '@az-news/core';
 import * as schema from '@az-news/db';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
@@ -26,9 +27,7 @@ const envSchema = z.object({
 export type WebEnv = z.infer<typeof envSchema>;
 
 /** Único leitor de ambiente. A mensagem cita o nome da variável, nunca o valor. */
-export function readWebEnv(
-  source: Record<string, string | undefined>,
-): WebEnv {
+export function readWebEnv(source: Record<string, string | undefined>): WebEnv {
   const parsed = envSchema.safeParse(source);
   if (!parsed.success) {
     const names = [
@@ -51,12 +50,16 @@ function createContainer(source: Record<string, string | undefined>) {
     logger.error({ message: error.message }, 'erro no postgres');
   });
   const db = drizzle({ client: pool, schema });
+  const users = new PostgresUserRepository(db);
+  const audit = new PostgresAuditLog(db);
+  const clock: ClockPort = { now: () => new Date() };
   return {
     env,
     logger,
     db,
-    users: new PostgresUserRepository(db),
-    audit: new PostgresAuditLog(db),
+    users,
+    audit,
+    manageUsers: new ManageUsers(users, audit, clock),
     mailer: createMailer({ url: env.EMAIL_SERVER, from: env.EMAIL_FROM }),
   };
 }
