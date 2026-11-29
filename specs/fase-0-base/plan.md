@@ -558,6 +558,11 @@ Dev: `tsx`. A imagem de produção empacota com tsup na T25.
 
 **Decisão (2026-11-25, revisão da T05):** `role` e `active` do usuário logado são lidos do banco **a cada requisição autenticada** (no helper que obtém a sessão no servidor), nunca de um valor guardado no cookie ou em cache da sessão. Usuário desativado perde o acesso na requisição seguinte; admin rebaixado perde as páginas de admin na hora. Teste esperado: "deve negar acesso quando o usuário da sessão foi desativado depois do login".
 
+**Decisões (2026-11-29, implementação da T19):**
+- A T19 ficou com cerca de 400 linhas de código de produção, acima do teto de cerca de 300. Exceção aceita: o login é uma unidade só, e dividir deixaria um commit com metade da autenticação.
+- O app web usa webpack no `next dev` e no `next build` (`next build --webpack`): o Turbopack do Next 16 ignora o `extensionAlias` e não resolve os imports `.js` dos pacotes, que apontam para arquivos `.ts`. Ver "Dívida técnica registrada".
+- Limite de tentativas do Better Auth ligado explicitamente também em dev; o pedido de link mágico aceita 5 por minuto.
+
 Verificação manual desta tarefa: seed aplicado, pedir link do admin, abrir o Mailpit em `http://localhost:8025`, entrar, pedir link de um e-mail desconhecido e conferir que a tela mostra a mesma mensagem do sucesso e que nenhum e-mail chega ao Mailpit.
 
 ## T20 — Tela Usuários
@@ -658,6 +663,8 @@ Verificação manual contra o WordPress local da T16: o botão cria um rascunho 
   - `docker build -f infra/Dockerfile.web .` e `docker build -f infra/Dockerfile.worker .` (se o Docker local aguentar; senão o Reviewer confere os Dockerfiles e a T26 faz o build na VPS)
 - Critério de pronto: imagens base `node:24` com patch pinado nesta tarefa, sem tag `latest`; web em `output: 'standalone'`; worker empacotado com tsup; compose sem WordPress (o CMS é externo); Postgres `pgvector/pgvector:pg16` e Redis `redis:7.4.12-alpine` só na rede interna, sem `ports`; web na rede externa `traefik-public`, host `studio.aznews.com.br`, `certresolver=letsencrypt`, entrada HTTPS; comentário no compose com os caminhos `/var/www/az-news-studio` (código) e `/opt/apps/az-news-studio/` (compose, `.env` chmod 600, volumes); nenhum serviço MinIO.
 - O container do worker roda `node` direto no `CMD` (nada de `pnpm` ou `npm` como processo principal) e usa `init: true` no compose, para o SIGTERM do `docker stop` chegar ao Node. Verificação: `docker stop` no worker com um job em andamento mostra `encerrando o worker` e `worker encerrado` no log, antes dos 10 s de tolerância do Docker.
+- O web usa o build com webpack decidido na T19 (`next build --webpack`).
+- Atrás do Traefik, o Better Auth precisa ler o IP real do cliente no cabeçalho `X-Forwarded-For` (opção de cabeçalhos de IP do Better Auth), e o Traefik deve sobrescrever esse cabeçalho, sem aceitar o valor vindo do cliente. Sem isso, todas as requisições chegam com o IP do Traefik e cinco pedidos de link de qualquer pessoa bloqueiam o login de toda a equipe. Verificação na T26: dois IPs diferentes têm limites independentes.
 - Requisitos: critério "app no ar em studio.aznews.com.br com HTTPS" (a parte que é código); NFR de deploy da seção 8.
 - Commit sugerido: `feat(infra): adiciona as imagens e o compose de produção`
 
@@ -778,6 +785,8 @@ A T25 fica no fim da lista porque o deploy depende dela, mas o commit dela é lo
 ## Dívida técnica registrada
 
 - **Corrida no "último admin" (T05):** dois admins rebaixando ou desativando um ao outro ao mesmo tempo podem passar ambos pela checagem `countActiveAdmins() < 2`. Risco aceito na Fase 0 (equipe de 2 a 3 pessoas). Correção futura: operação condicional/transação no adaptador (ex.: `UPDATE ... WHERE (SELECT count(*) ...) > 1`).
+
+- **Webpack em vez de Turbopack no app web (T19):** os pacotes do monorepo importam `./arquivo.js` apontando para `.ts`, e o Turbopack do Next 16 não resolve isso (ignora o `extensionAlias`). Custo: dev e build mais lentos. Correção futura: voltar ao Turbopack quando ele suportar esse mapeamento, ou compilar os pacotes antes de o app consumi-los.
 
 ## Problemas na spec
 
