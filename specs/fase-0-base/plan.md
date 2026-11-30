@@ -640,9 +640,13 @@ Verificação manual contra o WordPress local da T16: o botão cria um rascunho 
   - `turbo.json` (`dev` persistente em web e worker)
   - `apps/web/package.json`
   - `apps/worker/package.json`
+  - `infra/docker-compose.wordpress.yml` (porta do Studio na `AZ_STUDIO_WEBHOOK_URL`)
+  - `.env.example`
+- Porta do Studio em dev configurável por `STUDIO_DEV_PORT` no `.env`, com 3000 como padrão, para conviver com outros projetos na mesma máquina (o `casa-automacao-api` ocupa a 3000). A mesma porta vale para o `next dev`, o `next start` local, o `BETTER_AUTH_URL` e a `AZ_STUDIO_WEBHOOK_URL` do compose do WordPress (`${STUDIO_DEV_PORT:-3000}`). O Next não lê `PORT` do `.env`, então a porta chega ao `next dev` por um caminho que funcione no PowerShell e no bash. Se `BETTER_AUTH_URL` não usar a mesma porta, o app para na inicialização com mensagem clara.
 - Verificação:
   - `pnpm dev`
-  - `curl http://localhost:3000/api/health` → 200
+  - `curl http://localhost:<STUDIO_DEV_PORT>/api/health` → 200, com `STUDIO_DEV_PORT=3100` e com a variável ausente (3000)
+  - webhook de um post publicado no WordPress local chega ao Studio na porta configurada
   - `curl http://localhost:8025` (Mailpit) responde
   - `curl http://localhost:8080/wp-json/az-bridge/v1/health` → versão `1.0.0`
   - a chave `worker:heartbeat` existe no Redis
