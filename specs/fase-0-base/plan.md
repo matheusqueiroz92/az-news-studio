@@ -617,12 +617,15 @@ Verificação manual contra o WordPress local da T16: o botão cria um rascunho 
   - `apps/web/src/app/api/webhooks/wordpress/route.ts`
   - `apps/web/src/app/api/webhooks/wordpress/handle-wordpress-webhook.ts`
   - `apps/web/src/app/api/webhooks/wordpress/handle-wordpress-webhook.test.ts`
+  - `apps/web/src/proxy.ts` (matcher deixa de fora `/api/webhooks` e `/api/health`, que não têm sessão de usuário)
 - Testes esperados:
   - deve responder 401 e não gravar quando a assinatura é inválida
   - deve responder 401 quando o cabeçalho não vem
   - deve responder 400 quando a assinatura é válida e o JSON não bate com o schema
   - deve responder 204 e gravar o audit log quando assinatura e corpo são válidos
   - deve assinar o corpo cru, sem `JSON.parse` seguido de novo stringify
+  - deve responder 413 sem conferir a assinatura quando o corpo passa de 64 KB
+  - deve responder 500 quando a gravação no audit log falha, sem o corpo do evento no log
 - Critério de pronto: a função `handleWordpressWebhook` é o único lugar que a Fase 1A precisa estender; segredo lido de `WP_WEBHOOK_SECRET`; rota sem sessão de usuário.
 - Requisitos: RF-05, RF-06; critério do 401.
 - Commit sugerido: `feat(web): recebe o webhook assinado do WordPress`

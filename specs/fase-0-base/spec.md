@@ -38,7 +38,7 @@ Ter o esqueleto do Studio rodando em produção, com login, banco, fila e uma in
 | RF-02 | Papéis `admin`, `editor`, `sales`. Na página **Usuários**, o `admin` cadastra e-mail com papel, troca papel e desativa/reativa usuários (sem exclusão física). Não é possível rebaixar nem desativar o último admin ativo |
 | RF-03 | Página "Conexões" (só `admin`) mostra o status do WordPress (alcançável, autenticado, nome do site, versão do AZ Bridge) |
 | RF-04 | Botão "Testar conexão" enfileira um job que cria um rascunho `[TESTE STUDIO] YYYY-MM-DD` (data de calendário em `America/Sao_Paulo`; slug com data e hora para não colidir) com meta description do Yoast e o manda para a **lixeira** (sem exclusão definitiva) |
-| RF-05 | Endpoint `POST /api/webhooks/wordpress` recebe o evento `post.published` do AZ Bridge, valida a assinatura HMAC sobre o **corpo cru** e grava em `audit_log`. Respostas: `204` sucesso; `401` assinatura ausente ou inválida; `400` assinatura válida com corpo fora do schema |
+| RF-05 | Endpoint `POST /api/webhooks/wordpress` recebe o evento `post.published` do AZ Bridge, valida a assinatura HMAC sobre o **corpo cru** e grava em `audit_log`. Respostas: `204` sucesso; `401` assinatura ausente ou inválida; `400` assinatura válida com corpo fora do schema; `413` corpo acima de 64 KB, conferido antes da assinatura; `500` falha ao gravar no `audit_log`, com registro no log do servidor sem o corpo do evento |
 | RF-06 | Toda ação de usuário e todo job externo gravam em `audit_log` (quem, o quê, quando, resultado), conforme a seção 3.1 |
 
 ### 3.1 Formato dos registros
