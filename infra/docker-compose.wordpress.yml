@@ -9,12 +9,14 @@ x-wordpress-env: &wordpress-env
   WORDPRESS_DB_NAME: ${WORDPRESS_DB_NAME:?defina WORDPRESS_DB_NAME no .env}
   WP_ENVIRONMENT_TYPE: local
   WP_WEBHOOK_SECRET: ${WP_WEBHOOK_SECRET:?defina WP_WEBHOOK_SECRET no .env}
+  # Mesmo padrão de scripts/studio-dev.mjs. O PHP lê isto em todo request.
+  AZ_STUDIO_WEBHOOK_URL: http://host.docker.internal:${STUDIO_DEV_PORT:-3000}/api/webhooks/wordpress
   WORDPRESS_CONFIG_EXTRA: |
     if (!defined('WP_ENVIRONMENT_TYPE')) {
       define('WP_ENVIRONMENT_TYPE', 'local');
     }
     if (!defined('AZ_STUDIO_WEBHOOK_URL')) {
-      define('AZ_STUDIO_WEBHOOK_URL', 'http://host.docker.internal:3000/api/webhooks/wordpress');
+      define('AZ_STUDIO_WEBHOOK_URL', getenv_docker('AZ_STUDIO_WEBHOOK_URL', 'http://host.docker.internal:3000/api/webhooks/wordpress'));
     }
     if (!defined('AZ_STUDIO_WEBHOOK_SECRET')) {
       define('AZ_STUDIO_WEBHOOK_SECRET', getenv_docker('WP_WEBHOOK_SECRET', ''));

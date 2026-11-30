@@ -1,0 +1,43 @@
+{
+  "name": "@az-news/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node ../../scripts/next.mjs dev",
+    "build": "next build --webpack",
+    "start": "node ../../scripts/next.mjs start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@az-news/adapters": "workspace:*",
+    "@az-news/contracts": "workspace:*",
+    "@az-news/core": "workspace:*",
+    "@az-news/db": "workspace:*",
+    "better-auth": "1.7.28",
+    "bullmq": "6.7.8",
+    "drizzle-orm": "0.45.4",
+    "ioredis": "6.1.0",
+    "next": "16.4.6",
+    "nodemailer": "10.6.1",
+    "pg": "8.23.1",
+    "pino": "10.4.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@az-news/config": "workspace:*",
+    "@types/node": "24.19.2",
+    "@types/nodemailer": "8.0.2",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.15.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.1"
+  }
+}

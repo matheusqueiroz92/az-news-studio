@@ -541,6 +541,8 @@ Dev: `tsx`. A imagem de produção empacota com tsup na T25.
   - `apps/web/src/lib/auth-client.ts`
   - `apps/web/src/app/login/page.tsx`
   - `apps/web/src/app/login/actions.ts`
+  - `apps/web/src/proxy.ts` (só redireciona para `/login` quem não tem cookie de sessão; a checagem real fica no helper de sessão)
+  - `apps/web/src/app/sair/actions.ts` (botão de sair)
   - `apps/web/src/server/container.ts`
   - `.env.example` (comentário do formato de `EMAIL_SERVER` se ainda não estiver claro)
 - Testes esperados:
@@ -548,14 +550,20 @@ Dev: `tsx`. A imagem de produção empacota com tsup na T25.
   - deve autorizar quando a caixa do e-mail difere da cadastrada
   - deve recusar e-mail que não está cadastrado
   - deve recusar usuário inativo
+  - deve recusar `BETTER_AUTH_SECRET` com menos de 32 caracteres
   - deve montar a linha `auth.sign_in` com o id do usuário e channel `web` quando a sessão é criada
-- Critério de pronto: Better Auth com adaptador Drizzle (`usePlural: true`), sessões no banco e plugin de link mágico com a criação automática de usuário **desligada**; a função `sendMagicLink` chama a política testada **antes** de enviar (e-mail desconhecido ou inativo não recebe link) e envia via Nodemailer (`EMAIL_SERVER`, `EMAIL_FROM`); `role` e `active` disponíveis no helper de sessão do servidor, **lidos do banco a cada requisição** (ver decisão abaixo), nunca guardados no cookie; rota `[...all]` com o handler do Better Auth para Next.js; página de login em português diz quando o e-mail não pode entrar; Mailpit (`smtp://localhost:1025`) recebe o link com a web rodando no host; variáveis `BETTER_AUTH_SECRET` e `BETTER_AUTH_URL`.
+- Critério de pronto: Better Auth com adaptador Drizzle (`usePlural: true`), sessões no banco e plugin de link mágico com a criação automática de usuário **desligada**; a função `sendMagicLink` chama a política testada **antes** de enviar (e-mail desconhecido ou inativo não recebe link) e envia via Nodemailer (`EMAIL_SERVER`, `EMAIL_FROM`); `role` e `active` disponíveis no helper de sessão do servidor, **lidos do banco a cada requisição** (ver decisão abaixo), nunca guardados no cookie; rota `[...all]` com o handler do Better Auth para Next.js; página de login em português mostra sempre a mesma mensagem, "Se o e-mail estiver cadastrado, você receberá um link de acesso", para e-mail cadastrado, desconhecido ou inativo, para não revelar quem tem acesso (a recusa se confere pelo e-mail que não sai, não pela tela); Mailpit (`smtp://localhost:1025`) recebe o link com a web rodando no host; variáveis `BETTER_AUTH_SECRET` (mínimo de 32 caracteres, validado pelo container) e `BETTER_AUTH_URL`.
 - Requisitos: RF-01; critério "login por link mágico funciona para e-mail cadastrado e é recusado para não cadastrado"; RF-06 (`auth.sign_in`).
 - Commit sugerido: `feat(web): entra com link mágico só para e-mail cadastrado`
 
 **Decisão (2026-11-25, revisão da T05):** `role` e `active` do usuário logado são lidos do banco **a cada requisição autenticada** (no helper que obtém a sessão no servidor), nunca de um valor guardado no cookie ou em cache da sessão. Usuário desativado perde o acesso na requisição seguinte; admin rebaixado perde as páginas de admin na hora. Teste esperado: "deve negar acesso quando o usuário da sessão foi desativado depois do login".
 
-Verificação manual desta tarefa: seed aplicado, pedir link do admin, abrir o Mailpit em `http://localhost:8025`, entrar, pedir link de um e-mail desconhecido e ver a recusa.
+**Decisões (2026-11-29, implementação da T19):**
+- A T19 ficou com cerca de 400 linhas de código de produção, acima do teto de cerca de 300. Exceção aceita: o login é uma unidade só, e dividir deixaria um commit com metade da autenticação.
+- O app web usa webpack no `next dev` e no `next build` (`next build --webpack`): o Turbopack do Next 16 ignora o `extensionAlias` e não resolve os imports `.js` dos pacotes, que apontam para arquivos `.ts`. Ver "Dívida técnica registrada".
+- Limite de tentativas do Better Auth ligado explicitamente também em dev; o pedido de link mágico aceita 5 por minuto.
+
+Verificação manual desta tarefa: seed aplicado, pedir link do admin, abrir o Mailpit em `http://localhost:8025`, entrar, pedir link de um e-mail desconhecido e conferir que a tela mostra a mesma mensagem do sucesso e que nenhum e-mail chega ao Mailpit.
 
 ## T20 — Tela Usuários
 
@@ -609,12 +617,15 @@ Verificação manual contra o WordPress local da T16: o botão cria um rascunho 
   - `apps/web/src/app/api/webhooks/wordpress/route.ts`
   - `apps/web/src/app/api/webhooks/wordpress/handle-wordpress-webhook.ts`
   - `apps/web/src/app/api/webhooks/wordpress/handle-wordpress-webhook.test.ts`
+  - `apps/web/src/proxy.ts` (matcher deixa de fora `/api/webhooks` e `/api/health`, que não têm sessão de usuário)
 - Testes esperados:
   - deve responder 401 e não gravar quando a assinatura é inválida
   - deve responder 401 quando o cabeçalho não vem
   - deve responder 400 quando a assinatura é válida e o JSON não bate com o schema
   - deve responder 204 e gravar o audit log quando assinatura e corpo são válidos
   - deve assinar o corpo cru, sem `JSON.parse` seguido de novo stringify
+  - deve responder 413 sem conferir a assinatura quando o corpo passa de 64 KB
+  - deve responder 500 quando a gravação no audit log falha, sem o corpo do evento no log
 - Critério de pronto: a função `handleWordpressWebhook` é o único lugar que a Fase 1A precisa estender; segredo lido de `WP_WEBHOOK_SECRET`; rota sem sessão de usuário.
 - Requisitos: RF-05, RF-06; critério do 401.
 - Commit sugerido: `feat(web): recebe o webhook assinado do WordPress`
@@ -629,9 +640,13 @@ Verificação manual contra o WordPress local da T16: o botão cria um rascunho 
   - `turbo.json` (`dev` persistente em web e worker)
   - `apps/web/package.json`
   - `apps/worker/package.json`
+  - `infra/docker-compose.wordpress.yml` (porta do Studio na `AZ_STUDIO_WEBHOOK_URL`)
+  - `.env.example`
+- Porta do Studio em dev configurável por `STUDIO_DEV_PORT` no `.env`, com 3000 como padrão, para conviver com outros projetos na mesma máquina (o `casa-automacao-api` ocupa a 3000). A mesma porta vale para o `next dev`, o `next start` local, o `BETTER_AUTH_URL` e a `AZ_STUDIO_WEBHOOK_URL` do compose do WordPress (`${STUDIO_DEV_PORT:-3000}`). O Next não lê `PORT` do `.env`, então a porta chega ao `next dev` por um caminho que funcione no PowerShell e no bash. Se `BETTER_AUTH_URL` não usar a mesma porta, o app para na inicialização com mensagem clara.
 - Verificação:
   - `pnpm dev`
-  - `curl http://localhost:3000/api/health` → 200
+  - `curl http://localhost:<STUDIO_DEV_PORT>/api/health` → 200, com `STUDIO_DEV_PORT=3100` e com a variável ausente (3000)
+  - webhook de um post publicado no WordPress local chega ao Studio na porta configurada
   - `curl http://localhost:8025` (Mailpit) responde
   - `curl http://localhost:8080/wp-json/az-bridge/v1/health` → versão `1.0.0`
   - a chave `worker:heartbeat` existe no Redis
@@ -654,6 +669,9 @@ Verificação manual contra o WordPress local da T16: o botão cria um rascunho 
   - `docker compose -f infra/docker-compose.prod.yml config`
   - `docker build -f infra/Dockerfile.web .` e `docker build -f infra/Dockerfile.worker .` (se o Docker local aguentar; senão o Reviewer confere os Dockerfiles e a T26 faz o build na VPS)
 - Critério de pronto: imagens base `node:24` com patch pinado nesta tarefa, sem tag `latest`; web em `output: 'standalone'`; worker empacotado com tsup; compose sem WordPress (o CMS é externo); Postgres `pgvector/pgvector:pg16` e Redis `redis:7.4.12-alpine` só na rede interna, sem `ports`; web na rede externa `traefik-public`, host `studio.aznews.com.br`, `certresolver=letsencrypt`, entrada HTTPS; comentário no compose com os caminhos `/var/www/az-news-studio` (código) e `/opt/apps/az-news-studio/` (compose, `.env` chmod 600, volumes); nenhum serviço MinIO.
+- O container do worker roda `node` direto no `CMD` (nada de `pnpm` ou `npm` como processo principal) e usa `init: true` no compose, para o SIGTERM do `docker stop` chegar ao Node. Verificação: `docker stop` no worker com um job em andamento mostra `encerrando o worker` e `worker encerrado` no log, antes dos 10 s de tolerância do Docker.
+- O web usa o build com webpack decidido na T19 (`next build --webpack`).
+- Atrás do Traefik, o Better Auth precisa ler o IP real do cliente no cabeçalho `X-Forwarded-For` (opção de cabeçalhos de IP do Better Auth), e o Traefik deve sobrescrever esse cabeçalho, sem aceitar o valor vindo do cliente. Sem isso, todas as requisições chegam com o IP do Traefik e cinco pedidos de link de qualquer pessoa bloqueiam o login de toda a equipe. Verificação na T26: dois IPs diferentes têm limites independentes.
 - Requisitos: critério "app no ar em studio.aznews.com.br com HTTPS" (a parte que é código); NFR de deploy da seção 8.
 - Commit sugerido: `feat(infra): adiciona as imagens e o compose de produção`
 
@@ -774,6 +792,8 @@ A T25 fica no fim da lista porque o deploy depende dela, mas o commit dela é lo
 ## Dívida técnica registrada
 
 - **Corrida no "último admin" (T05):** dois admins rebaixando ou desativando um ao outro ao mesmo tempo podem passar ambos pela checagem `countActiveAdmins() < 2`. Risco aceito na Fase 0 (equipe de 2 a 3 pessoas). Correção futura: operação condicional/transação no adaptador (ex.: `UPDATE ... WHERE (SELECT count(*) ...) > 1`).
+
+- **Webpack em vez de Turbopack no app web (T19):** os pacotes do monorepo importam `./arquivo.js` apontando para `.ts`, e o Turbopack do Next 16 não resolve isso (ignora o `extensionAlias`). Custo: dev e build mais lentos. Correção futura: voltar ao Turbopack quando ele suportar esse mapeamento, ou compilar os pacotes antes de o app consumi-los.
 
 ## Problemas na spec
 
