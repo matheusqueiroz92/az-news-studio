@@ -7,7 +7,11 @@ import {
   PostgresUserRepository,
   WordPressRestCms,
 } from '@az-news/adapters';
-import { ManageUsers, type ClockPort } from '@az-news/core';
+import {
+  ManageUsers,
+  RecordWordpressWebhook,
+  type ClockPort,
+} from '@az-news/core';
 import * as schema from '@az-news/db';
 import { Queue } from 'bullmq';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -83,6 +87,7 @@ function createContainer(source: Record<string, string | undefined>) {
     }),
     jobQueue: new BullmqQueue({ [CMS_QUEUE_NAME]: cmsQueue }),
     manageUsers: new ManageUsers(users, audit, clock),
+    recordWordpressWebhook: new RecordWordpressWebhook(audit, clock),
     mailer: createMailer({ url: env.EMAIL_SERVER, from: env.EMAIL_FROM }),
   };
 }

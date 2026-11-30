@@ -26,6 +26,9 @@ importers:
       '@az-news/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
+      '@az-news/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@az-news/core':
         specifier: workspace:*
         version: link:../../packages/core
