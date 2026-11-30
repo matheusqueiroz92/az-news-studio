@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
     '@az-news/adapters',
     '@az-news/db',
   ],
+  // bullmq e ioredis usam API de Node. Sem isto o build tenta empacotá-los.
+  serverExternalPackages: ['bullmq', 'ioredis'],
 };
 
 export default nextConfig;

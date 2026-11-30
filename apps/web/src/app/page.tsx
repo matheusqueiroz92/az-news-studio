@@ -12,9 +12,14 @@ export default async function HomePage() {
       <h1>AZ News Studio</h1>
       <p>Painel interno da redação.</p>
       {user.role === 'admin' ? (
-        <p>
-          <a href="/usuarios">Usuários</a>
-        </p>
+        <>
+          <p>
+            <a href="/usuarios">Usuários</a>
+          </p>
+          <p>
+            <a href="/conexoes">Conexões</a>
+          </p>
+        </>
       ) : null}
       <form action={signOut}>
         <button type="submit">Sair</button>

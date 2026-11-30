@@ -1,9 +1,17 @@
 import 'server-only';
 
-import { PostgresAuditLog, PostgresUserRepository } from '@az-news/adapters';
+import {
+  BullmqQueue,
+  CMS_QUEUE_NAME,
+  PostgresAuditLog,
+  PostgresUserRepository,
+  WordPressRestCms,
+} from '@az-news/adapters';
 import { ManageUsers, type ClockPort } from '@az-news/core';
 import * as schema from '@az-news/db';
+import { Queue } from 'bullmq';
 import { drizzle } from 'drizzle-orm/node-postgres';
+import { Redis } from 'ioredis';
 import { Pool } from 'pg';
 import { z } from 'zod';
 
@@ -53,12 +61,27 @@ function createContainer(source: Record<string, string | undefined>) {
   const users = new PostgresUserRepository(db);
   const audit = new PostgresAuditLog(db);
   const clock: ClockPort = { now: () => new Date() };
+  const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
+  redis.on('error', (error: Error) => {
+    logger.error({ message: error.message }, 'erro no redis');
+  });
+  const cmsQueue = new Queue(CMS_QUEUE_NAME, { connection: redis });
+  cmsQueue.on('error', (error: Error) => {
+    logger.error({ message: error.message }, 'erro na fila cms');
+  });
   return {
     env,
     logger,
     db,
     users,
     audit,
+    clock,
+    cms: new WordPressRestCms({
+      baseUrl: env.WP_BASE_URL,
+      username: env.WP_USERNAME,
+      appPassword: env.WP_APP_PASSWORD,
+    }),
+    jobQueue: new BullmqQueue({ [CMS_QUEUE_NAME]: cmsQueue }),
     manageUsers: new ManageUsers(users, audit, clock),
     mailer: createMailer({ url: env.EMAIL_SERVER, from: env.EMAIL_FROM }),
   };
