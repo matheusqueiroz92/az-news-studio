@@ -1,0 +1,104 @@
+# Código: /var/www/az-news-studio
+# Compose, .env (chmod 600) e volumes: /opt/apps/az-news-studio/
+#
+# O Traefik da VPS tem de sobrescrever X-Forwarded-For com o IP da conexão
+# que ele recebeu, um endereço só, sem aproveitar o valor mandado pelo cliente.
+# O Better Auth ignora o cabeçalho quando vem mais de um IP. Se todo pedido
+# chegar com o IP do proxy, cinco pedidos de link travam o login da equipe.
+#
+# DATABASE_URL usa o host postgres; REDIS_URL usa o host redis.
+# Os dois ficam só na rede interna, sem porta publicada.
+# O seed do admin não roda aqui.
+#
+# As imagens saem do código, não deste arquivo:
+#   docker build -f infra/Dockerfile.web -t az-news-studio-web /var/www/az-news-studio
+#   docker build -f infra/Dockerfile.worker -t az-news-studio-worker /var/www/az-news-studio
+
+name: az-news-studio
+
+x-env-file: &env-file
+  - /opt/apps/az-news-studio/.env
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    env_file: *env-file
+    volumes:
+      - /opt/apps/az-news-studio/postgres:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:7.4.12-alpine
+    restart: unless-stopped
+    volumes:
+      - /opt/apps/az-news-studio/redis:/data
+    networks:
+      - internal
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    image: az-news-studio-worker
+    env_file: *env-file
+    command: ['node', 'dist/migrate.js']
+    restart: 'no'
+    networks:
+      - internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    image: az-news-studio-web
+    restart: unless-stopped
+    env_file: *env-file
+    networks:
+      - internal
+      - traefik-public
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik-public
+      - traefik.http.routers.az-news-studio.rule=Host(`studio.aznews.com.br`)
+      - traefik.http.routers.az-news-studio.entrypoints=websecure
+      - traefik.http.routers.az-news-studio.tls=true
+      - traefik.http.routers.az-news-studio.tls.certresolver=letsencrypt
+      - traefik.http.services.az-news-studio.loadbalancer.server.port=3000
+
+  worker:
+    image: az-news-studio-worker
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    env_file: *env-file
+    networks:
+      - internal
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+networks:
+  internal:
+  traefik-public:
+    external: true

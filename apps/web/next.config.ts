@@ -14,6 +14,10 @@ if (existsSync(envFile)) {
 const nextConfig: NextConfig = {
   // O repositório já tem AGENTS.md na raiz. Sem isto o next dev grava outro em apps/web.
   agentRules: false,
+  // A imagem de produção leva só o server.js e o que ele traça.
+  // A raiz do monorepo entra no traço porque os pacotes ficam fora de apps/web.
+  output: 'standalone',
+  outputFileTracingRoot: path.join(import.meta.dirname, '../..'),
   // Next 16 usa Turbopack no build quando o comando não escolhe o empacotador.
   // O Turbopack ignora extensionAlias, e os pacotes importam `.js` com o arquivo em `.ts`.
   // O script de build usa `next build --webpack`, o mesmo empacotador do dev.
