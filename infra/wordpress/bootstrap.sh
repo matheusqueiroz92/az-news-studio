@@ -6,7 +6,7 @@ cd /var/www/html
 
 yoast_version="28.9"
 app_name="AZ News Studio"
-webhook_url="http://host.docker.internal:3000/api/webhooks/wordpress"
+webhook_url="${AZ_STUDIO_WEBHOOK_URL:-http://host.docker.internal:3000/api/webhooks/wordpress}"
 
 if [ -z "${WP_ADMIN_PASSWORD:-}" ]; then
   echo "WP_ADMIN_PASSWORD está vazia. Defina a senha do admin no .env e rode pnpm wp:setup de novo." >&2
