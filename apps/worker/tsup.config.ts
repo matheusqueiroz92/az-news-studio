@@ -6,6 +6,7 @@ export default defineConfig({
   entry: {
     index: 'src/index.ts',
     migrate: '../../packages/db/src/migrate.ts',
+    'seed-admin': '../../packages/db/src/seed-admin.ts',
   },
   format: ['esm'],
   platform: 'node',
