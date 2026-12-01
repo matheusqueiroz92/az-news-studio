@@ -1,6 +1,6 @@
 import { createTransport } from 'nodemailer';
 
-export const MAGIC_LINK_TTL_MINUTES = 5;
+export const MAGIC_LINK_TTL_MINUTES = 15;
 
 export type OutboundMail = {
   readonly to: string;
