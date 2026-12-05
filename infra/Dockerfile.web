@@ -1,0 +1,48 @@
+FROM node:24.22.3-slim AS base
+
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+WORKDIR /app
+RUN corepack enable && corepack prepare pnpm@10.34.9 --activate
+
+FROM base AS build
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY apps/web apps/web
+COPY packages/adapters packages/adapters
+COPY packages/config packages/config
+COPY packages/contracts packages/contracts
+COPY packages/core packages/core
+COPY packages/db packages/db
+ENV NEXT_TELEMETRY_DISABLED=1
+# O contexto pode trazer o symlink node_modules do host. Ele aponta para fora da imagem.
+# Hoisted: o traço do standalone não segue o symlink do pnpm.
+# pnpm 10 ignora o postinstall; o esbuild precisa do binário.
+RUN rm -rf apps/web/node_modules \
+      packages/adapters/node_modules \
+      packages/config/node_modules \
+      packages/contracts/node_modules \
+      packages/core/node_modules \
+      packages/db/node_modules \
+  && printf '\nnode-linker=hoisted\n' >> .npmrc \
+  && printf '\nonlyBuiltDependencies:\n  - esbuild\n  - msgpackr-extract\n' >> pnpm-workspace.yaml \
+  && pnpm install --frozen-lockfile --filter @az-news/web... \
+  && mkdir -p apps/web/public \
+  && pnpm --filter @az-news/web build \
+  && test -f apps/web/.next/standalone/apps/web/server.js
+
+FROM node:24.22.3-slim AS runner
+
+ENV NODE_ENV=production
+ENV HOSTNAME=0.0.0.0
+ENV PORT=3000
+ENV NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app
+COPY --from=build --chown=node:node /app/apps/web/.next/standalone ./
+COPY --from=build --chown=node:node /app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=node:node /app/apps/web/public ./apps/web/public
+USER node
+WORKDIR /app/apps/web
+EXPOSE 3000
+HEALTHCHECK --interval=5s --timeout=3s --start-period=10s --retries=12 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+CMD ["node", "server.js"]

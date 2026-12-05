@@ -673,6 +673,7 @@ Verificação manual contra o WordPress local da T16: o botão cria um rascunho 
 - O web usa o build com webpack decidido na T19 (`next build --webpack`).
 - Atrás do Traefik, o Better Auth precisa ler o IP real do cliente no cabeçalho `X-Forwarded-For` (opção de cabeçalhos de IP do Better Auth), e o Traefik deve sobrescrever esse cabeçalho, sem aceitar o valor vindo do cliente. Sem isso, todas as requisições chegam com o IP do Traefik e cinco pedidos de link de qualquer pessoa bloqueiam o login de toda a equipe. Verificação na T26: dois IPs diferentes têm limites independentes.
 - Requisitos: critério "app no ar em studio.aznews.com.br com HTTPS" (a parte que é código); NFR de deploy da seção 8.
+- Complemento (2026-11-30, preparação da T26): a imagem do worker também leva o seed do admin empacotado (`dist/seed-admin.js`), porque em produção não há `tsx` nem porta do Postgres publicada para rodar o `pnpm db:seed`. Roda só sob comando, nunca no fluxo do compose. Teste: rodar duas vezes não duplica o admin.
 - Commit sugerido: `feat(infra): adiciona as imagens e o compose de produção`
 
 ## T25 — CI no GitHub Actions
@@ -704,7 +705,7 @@ Ordem prática: implementar a T25 logo depois da T02, para a branch já nascer c
   1. Código em `/var/www/az-news-studio`. Compose, `.env` (chmod 600) e volumes em `/opt/apps/az-news-studio/`.
   2. `WP_BASE_URL` aponta para a homologação (`homolog.aznews.com.br` ou o subdomínio interno), nunca para `https://aznews.com.br`.
   3. Cópia do site de produção na homologação, com Yoast. Instalar o AZ Bridge desta branch. Criar o usuário `studio` (Editor) e a Application Password. Definir `AZ_STUDIO_WEBHOOK_URL=https://studio.aznews.com.br/api/webhooks/wordpress` e o mesmo segredo em `WP_WEBHOOK_SECRET`.
-  4. Subir o compose de prod na rede `traefik-public`. Abrir `https://studio.aznews.com.br` e ver certificado válido.
+  4. Subir o compose de prod na rede `traefik-public`. Criar o primeiro admin com `docker compose run --rm migrate node dist/seed-admin.js` (lê `SEED_ADMIN_EMAIL` do `.env` da VPS; idempotente). Abrir `https://studio.aznews.com.br` e ver certificado válido.
   5. Login do admin pelo link mágico no e-mail de verdade; um e-mail não cadastrado é recusado.
   6. Em Conexões, "Testar conexão" cria o rascunho com meta description visível no Yoast e o manda para a lixeira.
   7. Publicar um post na homologação gera `webhook.post.published` no `audit_log` em até 10 s. Repetir com segredo errado no emissor (ou um `curl` com assinatura inválida) e receber 401, sem linha nova.

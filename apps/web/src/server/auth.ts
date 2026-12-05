@@ -38,6 +38,10 @@ function createAuth() {
     },
     advanced: {
       useSecureCookies: secureCookies,
+      // Um endereço só. Lista no cabeçalho é ignorada; o Traefik sobrescreve o valor.
+      ipAddress: {
+        ipAddressHeaders: ['x-forwarded-for'],
+      },
       defaultCookieAttributes: {
         httpOnly: true,
         sameSite: 'lax',
@@ -113,8 +117,10 @@ export function getAuth(): Auth {
 
 /** Relê papel e situação no banco. Não usa o que estiver no cookie. */
 export async function getSessionUser(): Promise<SessionUser | null> {
+  // headers() antes do ambiente: o prerender do next build para aqui e não exige .env.
+  const requestHeaders = await headers();
   const session = await getAuth().api.getSession({
-    headers: await headers(),
+    headers: requestHeaders,
   });
   if (session === null) return null;
   const user = await getContainer().users.findById(session.user.id);
