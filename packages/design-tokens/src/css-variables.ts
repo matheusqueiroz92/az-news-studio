@@ -42,6 +42,7 @@ type DesignTokens = {
   colors: readonly ColorToken[];
   spacing: readonly NamedValue[];
   radius: readonly NamedValue[];
+  angles: readonly NamedValue[];
   fonts: readonly NamedValue[];
 };
 
@@ -50,6 +51,7 @@ export function renderCssVariables(input: unknown): string {
   const shared = [
     ...namedDeclarations(tokens.spacing),
     ...namedDeclarations(tokens.radius),
+    ...namedDeclarations(tokens.angles),
     ...namedDeclarations(tokens.fonts),
   ];
   const blocks = THEMES.map(([theme, , selector]) => {
@@ -104,6 +106,7 @@ function parseDesignTokens(input: unknown): DesignTokens {
     colors,
     spacing: parseScalars(root.spacing, 'espaço'),
     radius: parseScalars(root.radius, 'raio'),
+    angles: parseScalars(root.angulo, 'ângulo'),
     fonts: parseFonts(root.type),
   };
 }

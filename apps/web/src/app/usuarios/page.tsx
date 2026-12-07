@@ -1,16 +1,13 @@
 import { isErr, roles, type Role, type User } from '@az-news/core';
 import { redirect } from 'next/navigation';
 
+import { AppShell } from '../../components/app-shell';
+import { BrandTag } from '../../components/brand-tag';
+import { roleLabel } from '../../components/role-label';
 import { getSessionUser } from '../../server/auth';
 import { getContainer } from '../../server/container';
 import { changeUserRole, createUser, setUserActive } from './actions';
 import { UserForm } from './user-form';
-
-const roleLabel: Record<Role, string> = {
-  admin: 'Administrador',
-  editor: 'Editor',
-  sales: 'Comercial',
-};
 
 function RoleField({
   id,
@@ -74,45 +71,47 @@ export default async function UsersPage() {
   if (isErr(listed)) redirect('/');
 
   return (
-    <main>
-      <h1>Usuários</h1>
-      <p>
-        <a href="/">Início</a>
-      </p>
-      <h2>Cadastrar</h2>
-      <p>
-        O cadastro não envia e-mail. A pessoa entra pelo link mágico na tela de
-        login.
-      </p>
-      <UserForm action={createUser}>
-        <label htmlFor="novo-email">E-mail</label>
-        <input
-          id="novo-email"
-          name="email"
-          type="email"
-          autoComplete="off"
-          required
-        />
-        <RoleField id="novo-papel" />
-        <button type="submit">Cadastrar</button>
-      </UserForm>
-      <h2>Equipe</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>E-mail</th>
-            <th>Nome</th>
-            <th>Papel</th>
-            <th>Situação</th>
-            <th>Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          {listed.value.map((user) => (
-            <UserRow key={user.id} user={user} />
-          ))}
-        </tbody>
-      </table>
-    </main>
+    <AppShell title="Usuários">
+      <div className="flex max-w-full flex-col gap-4">
+        <h2>
+          <BrandTag>Cadastrar</BrandTag>
+        </h2>
+        <p>
+          O cadastro não envia e-mail. A pessoa entra pelo link mágico na tela
+          de login.
+        </p>
+        <UserForm action={createUser}>
+          <label htmlFor="novo-email">E-mail</label>
+          <input
+            id="novo-email"
+            name="email"
+            type="email"
+            autoComplete="off"
+            required
+          />
+          <RoleField id="novo-papel" />
+          <button type="submit">Cadastrar</button>
+        </UserForm>
+        <h2>
+          <BrandTag>Equipe</BrandTag>
+        </h2>
+        <table>
+          <thead>
+            <tr>
+              <th>E-mail</th>
+              <th>Nome</th>
+              <th>Papel</th>
+              <th>Situação</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {listed.value.map((user) => (
+              <UserRow key={user.id} user={user} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </AppShell>
   );
 }

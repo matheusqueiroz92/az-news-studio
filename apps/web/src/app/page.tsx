@@ -1,29 +1,20 @@
-import { redirect } from 'next/navigation';
+import { AppShell } from '@/components/app-shell';
+import { BrandTag } from '@/components/brand-tag';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 
-import { getSessionUser } from '../server/auth';
-import { signOut } from './sair/actions';
-
-export default async function HomePage() {
-  const user = await getSessionUser();
-  if (user === null) redirect('/login');
-
+export default function HomePage() {
   return (
-    <main>
-      <h1>AZ News Studio</h1>
-      <p>Painel interno da redação.</p>
-      {user.role === 'admin' ? (
-        <>
-          <p>
-            <a href="/usuarios">Usuários</a>
-          </p>
-          <p>
-            <a href="/conexoes">Conexões</a>
-          </p>
-        </>
-      ) : null}
-      <form action={signOut}>
-        <button type="submit">Sair</button>
-      </form>
-    </main>
+    <AppShell title="Início">
+      <Card>
+        <CardHeader>
+          <h2>
+            <BrandTag>Painel</BrandTag>
+          </h2>
+        </CardHeader>
+        <CardContent>
+          <p>Painel interno da redação.</p>
+        </CardContent>
+      </Card>
+    </AppShell>
   );
 }

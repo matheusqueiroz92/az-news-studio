@@ -1,5 +1,7 @@
 'use client';
 
+import { Moon, Sun } from 'lucide-react';
+
 import { Button } from '@/components/ui/button';
 
 import { applyTheme, resolveTheme, THEME_STORAGE_KEY } from './theme';
@@ -15,8 +17,16 @@ export function ThemeToggle() {
   }
 
   return (
-    <Button type="button" variant="outline" onClick={onClick}>
-      Alternar tema
+    <Button
+      type="button"
+      variant="outline"
+      className="shrink-0 px-2"
+      aria-label="Alternar tema"
+      onClick={onClick}
+    >
+      <Sun aria-hidden="true" className="dark:hidden" />
+      <Moon aria-hidden="true" className="hidden dark:inline" />
+      <span className="hidden sm:inline">Alternar tema</span>
     </Button>
   );
 }

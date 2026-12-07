@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { Archivo, Inter } from 'next/font/google';
 
 import { ThemeProvider } from '../components/theme-provider';
-import { ThemeToggle } from '../components/theme-toggle';
 
 import './globals.css';
 
@@ -36,7 +35,9 @@ export default function RootLayout({
     >
       <ThemeProvider>
         <body>
-          <ThemeToggle />
+          <a className="skip-link" href="#conteudo">
+            Pular para o conteúdo
+          </a>
           {children}
         </body>
       </ThemeProvider>

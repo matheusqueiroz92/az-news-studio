@@ -45,6 +45,8 @@
   --raio-md: 8px;
   --raio-lg: 14px;
   --raio-pill: 999px;
+  --inclinacao-etiqueta: -12deg;
+  --inclinacao-logo: -16deg;
   --font-display: Archivo, "Arial Narrow", system-ui, sans-serif;
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: Newsreader, Georgia, "Times New Roman", serif;

@@ -2,6 +2,10 @@
 
 import { useState, type FormEvent } from 'react';
 
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+
 const REGISTERED =
   'Se o e-mail estiver cadastrado, você receberá um link de acesso';
 const TOO_MANY =
@@ -36,21 +40,21 @@ export function LoginForm({ linkExpired }: { linkExpired: boolean }) {
   }
 
   return (
-    <>
+    <div className="flex flex-col gap-4">
       <p>{notice}</p>
-      <form onSubmit={onSubmit}>
-        <label htmlFor="email">E-mail</label>
-        <input
+      <form onSubmit={onSubmit} className="flex flex-col gap-3">
+        <Label htmlFor="email">E-mail</Label>
+        <Input
           id="email"
           name="email"
           type="email"
           autoComplete="email"
           required
         />
-        <button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending}>
           Receber link de acesso
-        </button>
+        </Button>
       </form>
-    </>
+    </div>
   );
 }
