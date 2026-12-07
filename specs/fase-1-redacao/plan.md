@@ -30,7 +30,7 @@ A ordem sugerida na seção 15 da spec (domínio primeiro) fica substituída por
 - Tema `wordpress/aznews-theme`, `theme.json`, prazo de 12 h dos destaques e rodízio da home. O Studio só grava a posição.
 - Publicar no Instagram. A legenda sai no `RewriteOutput` e aparece na revisão, sem envio.
 - Newsreader no Studio. Archivo e Inter na interface; Newsreader fica no token para o blog usar depois.
-- Logo horizontal e símbolo "AZ". A casca usa o nome "AZ News" até esses arquivos existirem.
+- Logo horizontal e símbolo "AZ". A casca usa a logo principal já existente, em `apps/web/public/brand/` (colorida e branca, 512 px de largura, exportadas do sistema de design); a horizontal e o símbolo entram quando forem desenhados.
 - WordPress de produção (`aznews.com.br`). Publicação de ensaio só na homologação.
 - E-mail de digest da caixa (problema 7). A 1A.2 notifica por web push.
 - MinIO, imagem oficial, card gerado e a tela completa de imagem antes da T57.
