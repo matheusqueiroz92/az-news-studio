@@ -1391,7 +1391,7 @@ Nada disto foi editado na spec. As tarefas seguem a recomendação. Se a respost
 | --- | --- | --- |
 | D1 | Pacote dos tokens | `packages/design-tokens`, sem React. Componentes shadcn em `apps/web`. |
 | D2 | Tema | Tailwind 4 pelo PostCSS do Next, shadcn com variáveis da T01, classe `dark` no `html`. Versões pinadas no dia da T02. |
-| D3 | Papel das cores | `primaria` → primary, `destaque` → accent, `perigo` → destructive, `marinho` → sidebar. Vermelho de marca não é erro. |
+| D3 | Papel das cores | `primaria` → primary (e ring), `primaria-suave` → accent (com `texto` em accent-foreground), `perigo` → destructive, `marinho` → sidebar. No shadcn, `accent` é o fundo de hover e de item selecionado em menus e botões discretos, por isso não pode ser o vermelho de marca. `destaque` fica só como `--destaque`, usado de propósito em "Ao vivo" e "Urgente". Vermelho de marca não é erro. |
 | D4 | Posição na home | Código `lead`, `highlight_2`, `highlight_3`, `none`. Meta `_az_home_position`. |
 | D5 | Id do post | `CmsPostId` continua string. |
 | D6 | Reimportação | Não cria segunda matéria. |
