@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint';
 
 const repoRoot = path.resolve(import.meta.dirname, '../..');
 const sourceFiles = '**/*.{ts,tsx,js,mjs,cjs}';
-const domainPackages = ['core', 'contracts', 'db'];
+const domainPackages = ['core', 'contracts', 'db', 'design-tokens'];
 const configFileNames = [
   'vitest.config.ts',
   'eslint.config.mjs',
@@ -25,6 +25,7 @@ const elements = [
   { type: 'contracts', pattern: 'packages/contracts' },
   { type: 'db', pattern: 'packages/db' },
   { type: 'adapters', pattern: 'packages/adapters' },
+  { type: 'design-tokens', pattern: 'packages/design-tokens' },
   { type: 'web', pattern: 'apps/web' },
   { type: 'worker', pattern: 'apps/worker' },
 ];
@@ -51,7 +52,7 @@ export default [
   {
     basePath: repoRoot,
     files: [
-      `packages/{core,contracts,db,adapters}/${sourceFiles}`,
+      `packages/{core,contracts,db,adapters,design-tokens}/${sourceFiles}`,
       `apps/{web,worker}/${sourceFiles}`,
     ],
     ignores: boundaryIgnores,
@@ -170,6 +171,21 @@ export default [
           property: 'fetch',
           message:
             'packages/core não pode chamar fetch; a rede fica nos adaptadores.',
+        },
+      ],
+    },
+  },
+  {
+    basePath: repoRoot,
+    files: [`packages/design-tokens/${sourceFiles}`],
+    ignores: ['packages/design-tokens/**/*.test.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[value=/^#[0-9a-fA-F]{3,8}$/]',
+          message:
+            'packages/design-tokens não grava cor; o valor sai do tokens.json.',
         },
       ],
     },

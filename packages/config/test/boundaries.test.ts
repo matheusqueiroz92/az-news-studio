@@ -184,4 +184,48 @@ describe('fronteiras da arquitetura hexagonal', () => {
     );
     expect(ruleCount(result, 'no-restricted-globals')).toBeGreaterThan(0);
   });
+
+  it('deve falhar quando packages/design-tokens importa core, adapters, db, apps, react, tailwindcss ou next', async () => {
+    for (const specifier of [
+      '@az-news/core',
+      '@az-news/adapters',
+      '@az-news/db',
+      '@az-news/web',
+      '@az-news/worker',
+      'react',
+      'tailwindcss',
+      'next',
+    ]) {
+      const result = await lint(
+        'packages/design-tokens/src/forbidden.ts',
+        `import lib from '${specifier}';\nexport const value = lib;\n`,
+      );
+      expect(
+        ruleCount(result, 'boundaries/dependencies'),
+        specifier,
+      ).toBeGreaterThan(0);
+    }
+
+    const byFolder = await lint(
+      'packages/design-tokens/src/forbidden.ts',
+      "import { page } from '../../../apps/web/src/page.ts';\nexport const value = page;\n",
+    );
+    expect(ruleCount(byFolder, 'boundaries/dependencies')).toBeGreaterThan(0);
+  });
+
+  it('deve falhar quando packages/design-tokens grava uma cor hexadecimal', async () => {
+    const result = await lint(
+      'packages/design-tokens/src/forbidden.ts',
+      "export const color = '#1e2bd9';\n",
+    );
+    expect(ruleCount(result, 'no-restricted-syntax')).toBeGreaterThan(0);
+  });
+
+  it('deve aceitar import relativo dentro de packages/design-tokens', async () => {
+    const result = await lint(
+      'packages/design-tokens/src/index.ts',
+      "import { css } from './css-variables.ts';\nexport const value = css;\n",
+    );
+    expect(result.errorCount).toBe(0);
+  });
 });

@@ -1,0 +1,22 @@
+{
+  "name": "@az-news/design-tokens",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens.json": "./tokens.json"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@az-news/config": "workspace:*",
+    "@vitest/coverage-v8": "5.1.1",
+    "eslint": "10.15.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.1"
+  }
+}
