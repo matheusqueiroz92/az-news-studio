@@ -13,7 +13,9 @@ const TOO_MANY =
 const LINK_USED = 'Este link expirou ou já foi usado. Peça um novo.';
 
 export function LoginForm({ linkExpired }: { linkExpired: boolean }) {
-  const [notice, setNotice] = useState(linkExpired ? LINK_USED : REGISTERED);
+  const [notice, setNotice] = useState<string | null>(
+    linkExpired ? LINK_USED : null,
+  );
   const [pending, setPending] = useState(false);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -41,7 +43,9 @@ export function LoginForm({ linkExpired }: { linkExpired: boolean }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p>{notice}</p>
+      <p role="status" aria-live="polite" className="text-sm">
+        {notice}
+      </p>
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
         <Label htmlFor="email">E-mail</Label>
         <Input

@@ -23,9 +23,12 @@ export default async function LoginPage({
         <ThemeToggle />
       </div>
       <Card className="w-full max-w-sm">
-        <CardHeader className="items-center gap-4 text-center">
+        <CardHeader className="justify-items-center gap-3 text-center">
           <BrandLogo className="h-24 w-auto" />
-          <h1>Entrar</h1>
+          <h1 className="font-display text-2xl font-extrabold">Entrar</h1>
+          <p className="text-sm text-muted-foreground">
+            Digite seu e-mail para receber um link de acesso.
+          </p>
         </CardHeader>
         <CardContent>
           <LoginForm linkExpired={linkExpired} />
