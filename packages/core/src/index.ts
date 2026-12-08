@@ -4,6 +4,24 @@ export type { Err, Ok, Result } from './shared/result.js';
 export { isRole, roles } from './domain/role.js';
 export type { Role } from './domain/role.js';
 
+export {
+  articleEventTypes,
+  articleStatuses,
+  articleTransitionErrorCodes,
+  createArticle,
+  transitionArticle,
+} from './domain/article.js';
+export type {
+  Article,
+  ArticleEvent,
+  ArticleEventType,
+  ArticleId,
+  ArticleStatus,
+  ArticleTransitionError,
+  ArticleTransitionErrorCode,
+  IllegalArticleTransitionError,
+} from './domain/article.js';
+
 export type { ClockPort } from './ports/clock-port.js';
 
 export { cmsErrorCodes } from './ports/cms-error.js';
