@@ -186,7 +186,9 @@ Corte se passar do teto: primeiro a casca e o login; em seguida Usuários e Cone
   - deve seguir `extracting → extraction_failed → extracting` e `extraction_failed → rewriting`
   - deve seguir `rewriting → rewrite_failed → rewriting` e `in_review → rewriting`
   - deve seguir `in_review → discarded` e `publishing → publish_failed → publishing`
-  - deve recusar transição fora do diagrama
+  - deve seguir `queued → rewriting` com o evento `paste_text` (texto colado na importação, sem extração), o mesmo evento que leva `extraction_failed → rewriting`
+  - deve descartar a partir de `in_review`, `extraction_failed`, `rewrite_failed` e `publish_failed`, e recusar o descarte nos demais status
+  - deve recusar transição fora do diagrama, devolvendo `illegal_transition` com o status de origem e o evento
 - Critério de pronto: cobertura de linhas do `core` continua no limiar de 90; sem I/O.
 - Requisitos: seção 4 da spec, exceto o ramo AutoApprove.
 - Commit sugerido: `feat(core): modela o estado da matéria`
@@ -467,7 +469,7 @@ Corte se passar do teto: a política de "uma nova tentativa por similaridade" sa
 - Depende de: T04
 - Arquivos: `packages/core/src/application/discard-article.ts` e teste.
 - Testes esperados:
-  - deve descartar a partir de `in_review` e de `extraction_failed`
+  - deve descartar a partir de `in_review`, `extraction_failed`, `rewrite_failed` e `publish_failed`
   - deve recusar descartar `published`, `publishing` e `scheduled`
   - deve guardar o motivo opcional e gravar `article.discarded`
 - Requisitos: UC-14.
@@ -1377,7 +1379,7 @@ Nada disto foi editado na spec. As tarefas seguem a recomendação. Se a respost
 9. **Post publicado direto no WordPress.** UC-10 diz para registrar e não diz se nasce uma matéria. O plano grava `article.cms_published` sem criar matéria.
 10. **Quando `publishing` vira `published`.** O diagrama tem a transição na publicação e, de novo, no webhook para o agendado. O plano marca `published` na resposta `publish`, e `scheduled` na resposta `future`; o webhook confirma o agendado e é idempotente se já estava `published`.
 11. **Rascunho no WordPress não tem estado.** A seção 11 oferece "Salvar como rascunho" e a máquina não tem status para isso. O plano (T65) deixa a matéria `approved`, grava `wpPostId` e só vai a `published` no webhook.
-12. **Quem pode descartar a partir de qual status.** UC-14 não lista os status. O plano permite `in_review` e `extraction_failed`, e recusa `publishing`, `scheduled` e `published`.
+12. **Quem pode descartar a partir de qual status.** UC-14 não lista os status. O plano permite `in_review`, `extraction_failed`, `rewrite_failed` e `publish_failed` (as duas últimas para a matéria não ficar presa quando a reescrita ou a publicação falham de vez), e recusa os status em andamento (`queued`, `extracting`, `rewriting`, `publishing`), `approved`, `scheduled` e `published`. Decidido na T04 (2026-12-08).
 13. **`SimilarityPort` na seção 15 e função pura na seção 10.** O plano fica com a função pura.
 14. **Markdown no `core`.** A seção 15 pede `markdownToSafeHtml` como função pura no domínio, e o `core` não importa biblioteca de infra. O plano usa `HtmlRendererPort` e `marked` mais `sanitize-html` no adaptador.
 15. **Imagem destacada mistura três caminhos.** A spec junta upload, imagem oficial e card gerado, com S3 no compose. O plano separa: imagem própria opcional na 1A.1, direto na biblioteca do WordPress (T27, T40, T43); MinIO, imagem oficial, card e a tela completa na 1A.2 (T57–T61).
