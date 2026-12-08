@@ -1,0 +1,83 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import './tokens.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--fundo);
+  --color-foreground: var(--texto);
+  --color-card: var(--superficie);
+  --color-card-foreground: var(--texto);
+  --color-popover: var(--superficie);
+  --color-popover-foreground: var(--texto);
+  --color-primary: var(--primaria);
+  --color-primary-foreground: var(--sobre-primaria);
+  --color-secondary: var(--superficie-2);
+  --color-secondary-foreground: var(--texto);
+  --color-muted: var(--superficie-2);
+  --color-muted-foreground: var(--texto-suave);
+  --color-accent: var(--primaria-suave);
+  --color-accent-foreground: var(--texto);
+  --color-destructive: var(--perigo);
+  --color-destructive-foreground: var(--sobre-primaria);
+  --color-border: var(--borda);
+  --color-input: var(--borda-forte);
+  --color-ring: var(--primaria);
+  --color-sidebar: var(--marinho);
+  --color-sidebar-foreground: var(--sobre-marinho);
+  --color-sidebar-accent: var(--marinho-ativo);
+  --color-sidebar-accent-foreground: var(--sobre-marinho);
+  --font-sans: var(--font-inter), Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-archivo), Archivo, "Arial Narrow", system-ui, sans-serif;
+  --radius-sm: var(--raio-sm);
+  --radius-md: var(--raio-md);
+  --radius-lg: var(--raio-lg);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans overflow-x-clip;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primaria);
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-display font-extrabold;
+  }
+}
+
+.skip-link {
+  position: fixed;
+  top: var(--espaco-4);
+  left: var(--espaco-4);
+  z-index: 80;
+  transform: translateY(-150%);
+  border-radius: var(--raio-md);
+  background: var(--superficie);
+  color: var(--texto);
+  padding: var(--espaco-2) var(--espaco-4);
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+[data-sidebar] :focus-visible {
+  outline: 2px solid var(--sobre-marinho);
+  outline-offset: 2px;
+}

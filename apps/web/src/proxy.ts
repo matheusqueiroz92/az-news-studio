@@ -9,6 +9,7 @@ const SESSION_COOKIES = [
 function isOpen(pathname: string): boolean {
   return (
     pathname === '/login' ||
+    pathname.startsWith('/brand/') ||
     pathname === '/api/health' ||
     pathname === '/api/auth' ||
     pathname.startsWith('/api/auth/')

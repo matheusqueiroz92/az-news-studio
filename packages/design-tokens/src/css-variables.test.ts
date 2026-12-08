@@ -234,6 +234,19 @@ describe('renderCssVariables', () => {
     }
   });
 
+  it('deve emitir a inclinação da etiqueta e da logo em :root', () => {
+    const css = renderCssVariables(delivered);
+    const root = themeBlock(css, ':root');
+
+    for (const token of delivered.angulo.tokens) {
+      expect(prop(root, `--${token.name}`)).toBe(token.value);
+    }
+
+    const dark = themeBlock(css, '.dark');
+    expect(dark).not.toContain('--inclinacao-etiqueta');
+    expect(dark).not.toContain('--inclinacao-logo');
+  });
+
   it('deve emitir espaço, raio e as três famílias de fonte', () => {
     const css = renderCssVariables(delivered);
     const root = themeBlock(css, ':root');

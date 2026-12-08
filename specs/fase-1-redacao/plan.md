@@ -30,7 +30,7 @@ A ordem sugerida na seção 15 da spec (domínio primeiro) fica substituída por
 - Tema `wordpress/aznews-theme`, `theme.json`, prazo de 12 h dos destaques e rodízio da home. O Studio só grava a posição.
 - Publicar no Instagram. A legenda sai no `RewriteOutput` e aparece na revisão, sem envio.
 - Newsreader no Studio. Archivo e Inter na interface; Newsreader fica no token para o blog usar depois.
-- Logo horizontal e símbolo "AZ". A casca usa o nome "AZ News" até esses arquivos existirem.
+- Logo horizontal e símbolo "AZ". A casca usa a logo principal já existente, em `apps/web/public/brand/` (colorida e branca, 512 px de largura, exportadas do sistema de design); a horizontal e o símbolo entram quando forem desenhados.
 - WordPress de produção (`aznews.com.br`). Publicação de ensaio só na homologação.
 - E-mail de digest da caixa (problema 7). A 1A.2 notifica por web push.
 - MinIO, imagem oficial, card gerado e a tela completa de imagem antes da T57.
@@ -1391,7 +1391,7 @@ Nada disto foi editado na spec. As tarefas seguem a recomendação. Se a respost
 | --- | --- | --- |
 | D1 | Pacote dos tokens | `packages/design-tokens`, sem React. Componentes shadcn em `apps/web`. |
 | D2 | Tema | Tailwind 4 pelo PostCSS do Next, shadcn com variáveis da T01, classe `dark` no `html`. Versões pinadas no dia da T02. |
-| D3 | Papel das cores | `primaria` → primary (e ring), `primaria-suave` → accent (com `texto` em accent-foreground), `perigo` → destructive, `marinho` → sidebar. No shadcn, `accent` é o fundo de hover e de item selecionado em menus e botões discretos, por isso não pode ser o vermelho de marca. `destaque` fica só como `--destaque`, usado de propósito em "Ao vivo" e "Urgente". Vermelho de marca não é erro. |
+| D3 | Papel das cores | `primaria` → primary (e ring), `primaria-suave` → accent (com `texto` em accent-foreground), `perigo` → destructive, `marinho` → sidebar, `sobre-marinho` → sidebar-foreground, `marinho-ativo` → sidebar-accent, `sobre-marinho` → sidebar-accent-foreground (tokens acrescentados em 2026-12-07 para o menu lateral, que é marinho nos dois temas). No shadcn, `accent` é o fundo de hover e de item selecionado em menus e botões discretos, por isso não pode ser o vermelho de marca. `destaque` fica só como `--destaque`, usado de propósito em "Ao vivo" e "Urgente". Vermelho de marca não é erro. |
 | D4 | Posição na home | Código `lead`, `highlight_2`, `highlight_3`, `none`. Meta `_az_home_position`. |
 | D5 | Id do post | `CmsPostId` continua string. |
 | D6 | Reimportação | Não cria segunda matéria. |

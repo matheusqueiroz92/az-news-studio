@@ -2,6 +2,8 @@
 
 import { useActionState } from 'react';
 
+import { Button } from '@/components/ui/button';
+
 type ConnectionActionState = {
   readonly error?: string;
   readonly message?: string;
@@ -20,8 +22,8 @@ export function ConnectionForm({
 }) {
   const [state, formAction] = useActionState(action, undefined);
   return (
-    <form action={formAction}>
-      <button type="submit">Testar conexão</button>
+    <form action={formAction} className="flex flex-col items-start gap-3">
+      <Button type="submit">Testar conexão</Button>
       {state?.error !== undefined ? <p role="alert">{state.error}</p> : null}
       {state?.message !== undefined ? (
         <p role="status">{state.message}</p>

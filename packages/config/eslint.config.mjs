@@ -125,7 +125,26 @@ export default [
               ],
             },
             {
-              from: { element: { type: ['web', 'worker'] } },
+              from: { element: { type: 'web' } },
+              allow: [
+                externalOrBuiltin,
+                {
+                  to: {
+                    element: {
+                      type: [
+                        'core',
+                        'adapters',
+                        'db',
+                        'contracts',
+                        'design-tokens',
+                      ],
+                    },
+                  },
+                },
+              ],
+            },
+            {
+              from: { element: { type: 'worker' } },
               allow: [
                 externalOrBuiltin,
                 {

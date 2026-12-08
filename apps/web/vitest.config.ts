@@ -10,6 +10,7 @@ export default mergeConfig(
   defineConfig({
     resolve: {
       alias: {
+        '@': path.join(import.meta.dirname, 'src'),
         // O pacote estoura fora do runtime do Next. O entry vazio é o do condition react-server.
         'server-only': path.join(
           path.dirname(require.resolve('server-only')),
