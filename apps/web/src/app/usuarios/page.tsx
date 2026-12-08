@@ -1,62 +1,69 @@
-import { isErr, roles, type Role, type User } from '@az-news/core';
+import { isErr, type User } from '@az-news/core';
 import { redirect } from 'next/navigation';
 
-import { AppShell } from '../../components/app-shell';
-import { BrandTag } from '../../components/brand-tag';
-import { roleLabel } from '../../components/role-label';
-import { getSessionUser } from '../../server/auth';
-import { getContainer } from '../../server/container';
+import { AppShell } from '@/components/app-shell';
+import { BrandTag } from '@/components/brand-tag';
+import { roleLabel } from '@/components/role-label';
+import { StatusBadge } from '@/components/status-badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { getSessionUser } from '@/server/auth';
+import { getContainer } from '@/server/container';
 import { changeUserRole, createUser, setUserActive } from './actions';
-import { UserForm } from './user-form';
-
-function RoleField({
-  id,
-  defaultValue,
-}: {
-  readonly id: string;
-  readonly defaultValue?: Role;
-}) {
-  return (
-    <>
-      <label htmlFor={id}>Papel</label>
-      <select
-        key={defaultValue ?? 'editor'}
-        id={id}
-        name="role"
-        defaultValue={defaultValue ?? 'editor'}
-        required
-      >
-        {roles.map((role) => (
-          <option key={role} value={role}>
-            {roleLabel[role]}
-          </option>
-        ))}
-      </select>
-    </>
-  );
-}
+import { RoleSelect, UserForm } from './user-form';
 
 function UserRow({ user }: { readonly user: User }) {
-  const nextActive = user.active ? 'false' : 'true';
   return (
-    <tr>
-      <td>{user.email}</td>
-      <td>{user.name ?? '—'}</td>
-      <td>{roleLabel[user.role]}</td>
-      <td>{user.active ? 'Ativo' : 'Inativo'}</td>
-      <td>
-        <UserForm action={changeUserRole}>
-          <input type="hidden" name="userId" value={user.id} />
-          <RoleField id={`papel-${user.id}`} defaultValue={user.role} />
-          <button type="submit">Trocar papel</button>
-        </UserForm>
-        <UserForm action={setUserActive}>
-          <input type="hidden" name="userId" value={user.id} />
-          <input type="hidden" name="active" value={nextActive} />
-          <button type="submit">{user.active ? 'Desativar' : 'Ativar'}</button>
-        </UserForm>
-      </td>
-    </tr>
+    <TableRow>
+      <TableCell>{user.email}</TableCell>
+      <TableCell>{user.name ?? '—'}</TableCell>
+      <TableCell>{roleLabel[user.role]}</TableCell>
+      <TableCell>
+        <StatusBadge value={user.active ? 'Ativo' : 'Inativo'} />
+      </TableCell>
+      <TableCell className="whitespace-normal">
+        <div className="flex flex-wrap items-end gap-2">
+          <UserForm
+            action={changeUserRole}
+            className="flex flex-wrap items-end gap-2"
+          >
+            <input type="hidden" name="userId" value={user.id} />
+            <RoleSelect
+              id={`papel-${user.id}`}
+              defaultValue={user.role}
+              hiddenLabel
+            />
+            <Button type="submit" variant="outline">
+              Trocar papel
+            </Button>
+          </UserForm>
+          <UserForm action={setUserActive}>
+            <input type="hidden" name="userId" value={user.id} />
+            <input
+              type="hidden"
+              name="active"
+              value={user.active ? 'false' : 'true'}
+            />
+            <Button
+              type="submit"
+              variant={user.active ? 'destructive' : 'default'}
+            >
+              {user.active ? 'Desativar' : 'Ativar'}
+            </Button>
+          </UserForm>
+        </div>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -72,45 +79,57 @@ export default async function UsersPage() {
 
   return (
     <AppShell title="Usuários">
-      <div className="flex max-w-full flex-col gap-4">
-        <h2>
-          <BrandTag>Cadastrar</BrandTag>
-        </h2>
-        <p>
-          O cadastro não envia e-mail. A pessoa entra pelo link mágico na tela
-          de login.
-        </p>
-        <UserForm action={createUser}>
-          <label htmlFor="novo-email">E-mail</label>
-          <input
-            id="novo-email"
-            name="email"
-            type="email"
-            autoComplete="off"
-            required
-          />
-          <RoleField id="novo-papel" />
-          <button type="submit">Cadastrar</button>
-        </UserForm>
-        <h2>
-          <BrandTag>Equipe</BrandTag>
-        </h2>
-        <table>
-          <thead>
-            <tr>
-              <th>E-mail</th>
-              <th>Nome</th>
-              <th>Papel</th>
-              <th>Situação</th>
-              <th>Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {listed.value.map((user) => (
-              <UserRow key={user.id} user={user} />
-            ))}
-          </tbody>
-        </table>
+      <div className="flex flex-col gap-6">
+        <Card>
+          <CardHeader>
+            <h2>
+              <BrandTag>Cadastrar</BrandTag>
+            </h2>
+            <p>
+              O cadastro não envia e-mail. A pessoa entra pelo link mágico na
+              tela de login.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <UserForm
+              action={createUser}
+              className="flex max-w-sm flex-col gap-3"
+            >
+              <Label htmlFor="novo-email">E-mail</Label>
+              <Input
+                id="novo-email"
+                name="email"
+                type="email"
+                autoComplete="off"
+                required
+              />
+              <Label htmlFor="novo-papel">Papel</Label>
+              <RoleSelect id="novo-papel" />
+              <Button type="submit">Cadastrar</Button>
+            </UserForm>
+          </CardContent>
+        </Card>
+        <section className="flex flex-col gap-4">
+          <h2>
+            <BrandTag>Equipe</BrandTag>
+          </h2>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>E-mail</TableHead>
+                <TableHead>Nome</TableHead>
+                <TableHead>Papel</TableHead>
+                <TableHead>Situação</TableHead>
+                <TableHead>Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {listed.value.map((user) => (
+                <UserRow key={user.id} user={user} />
+              ))}
+            </TableBody>
+          </Table>
+        </section>
       </div>
     </AppShell>
   );

@@ -81,21 +81,3 @@
   outline: 2px solid var(--sobre-marinho);
   outline-offset: 2px;
 }
-
-@media (max-width: 767px) {
-  table,
-  thead,
-  tbody,
-  tr,
-  td,
-  th {
-    display: block;
-    width: 100%;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  thead {
-    display: none;
-  }
-}

@@ -9,7 +9,7 @@ export function BrandLogo({ className }: { readonly className: string }) {
 export function BrandTag({ children }: { readonly children: ReactNode }) {
   return (
     <span
-      className="inline-block bg-[var(--azul-az)] px-[var(--espaco-3)] py-[var(--espaco-1)] font-display text-xs font-extrabold tracking-[0.08em] text-[var(--sobre-marinho)] uppercase"
+      className="inline-block bg-(--azul-az) px-(--espaco-3) py-(--espaco-1) font-display text-xs font-extrabold tracking-[0.08em] text-[var(--sobre-marinho)] uppercase"
       style={{ transform: 'skewX(var(--inclinacao-etiqueta))' }}
     >
       <span
