@@ -197,20 +197,29 @@ Status: `queued`, `extracting`, `extraction_failed`, `rewriting`, `rewrite_faile
 
 ### T05 — Versão atual e edição humana (INV-03)
 
-- Objetivo: só uma `ArticleVersion` é `current`; editar cria outra com `author: human` e não altera a anterior.
+- Objetivo: só uma `ArticleVersion` é a atual, apontada por `Article.currentVersionId`; editar cria outra com `author: human` e não altera a anterior.
 - Tipo: [domínio]
 - Papel: ciclo completo.
 - Depende de: T04
 - Arquivos a criar:
   - `packages/core/src/domain/article-version.ts`
   - `packages/core/src/domain/article-version.test.ts`
+- Arquivos a alterar:
+  - `packages/core/src/domain/article.ts` (exporta `ArticleVersionId`; `Article` ganha `currentVersionId`, `null` na criação e copiado por `transitionArticle`)
+  - `packages/core/src/domain/article.test.ts` (objetos comparados incluem `currentVersionId: null`)
+  - `packages/core/src/index.ts` (reexporta o novo módulo)
+- Desenho: a marca de atual é só o ponteiro na matéria; a versão não tem flag. A atual é a única versão de maior `number`. Restaurar uma versão antiga, quando existir, cria uma versão nova com o número seguinte e o conteúdo copiado, sem mover o ponteiro para trás. O conteúdo é `output: TOutput` genérico; a T07 traz `RewriteOutput` e a T16 instancia `ArticleVersion<RewriteOutput>`. Similaridade, SEO, fidelidade e `llm` entram nas T09, T10, T15 e T16. A edição recebe o `output` completo; aplicar os campos editados é da T17. `not_current` recusa salvar sobre uma versão que deixou de ser a atual (outra versão chegou enquanto o editor editava).
 - Testes esperados:
-  - deve marcar a versão nova como current e tirar a marca da anterior
-  - deve recusar duas current
-  - deve criar a versão humana com os campos editados e o número seguinte
+  - deve nascer a primeira versão com `author: ai`, `createdBy: null` e `number` 1, com o ponteiro nela e o status intacto
+  - deve apontar `currentVersionId` para a versão nova e deixar a anterior o mesmo objeto
+  - deve criar a versão humana com o `output` informado, `createdBy` igual ao usuário e o número seguinte ao maior, com a matéria ainda em `in_review`
   - deve manter o texto da versão anterior byte a byte depois da edição
-  - deve recusar edição com a matéria fora de `in_review`
-- Critério de pronto: testes com objetos em memória; cobertura do `core` no limiar.
+  - deve recusar duas versões empatadas no maior número (`tied_current`, com `number` e `versionIds`) e um ponteiro que não nomeia a única versão de maior número (`current_mismatch`, com `currentVersionId` e `latestVersionId`)
+  - deve recusar edição com a matéria fora de `in_review` (`not_in_review`, com o status)
+  - deve recusar edição sem versão (`no_current`)
+  - deve recusar edição sobre uma versão que não é a do ponteiro (`not_current`, com `currentVersionId` e `versionId`)
+  - deve preservar `currentVersionId` em `transitionArticle`
+- Critério de pronto: funções puras com objetos em memória; sucesso lê o relógio uma vez, recusa não lê; entradas intactas; cobertura do `core` no limiar.
 - Requisitos: INV-03.
 - Commit sugerido: `feat(core): guarda uma única versão atual da matéria`
 
