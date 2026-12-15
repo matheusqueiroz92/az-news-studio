@@ -318,6 +318,8 @@ Corte se passar do teto: `publish-guards.ts` (INV-04 a INV-07) num commit anteri
 - Requisitos: seção 10.
 - Commit sugerido: `feat(core): monta os avisos de SEO da versão`
 
+Nota da T07: o contrato recusa slug acima de 80; o guia de estilo recomenda até ~60. Decidir na T10 se o relatório avisa acima de 60 (aviso, nunca recusa) e, se sim, acrescentar o teste e ajustar a seção 10 da spec no mesmo commit de plano.
+
 ### T11 — Portas da redação
 
 - Objetivo: declarar as portas que os casos de uso da 1A.1 chamam, inclusive `uploadMedia`, e estender `CmsPort` sem mudar os três métodos atuais.
