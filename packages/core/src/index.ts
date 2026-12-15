@@ -19,8 +19,35 @@ export type {
   ArticleStatus,
   ArticleTransitionError,
   ArticleTransitionErrorCode,
+  ArticleVersionId,
   IllegalArticleTransitionError,
 } from './domain/article.js';
+
+export {
+  appendAiVersion,
+  editArticleVersion,
+  editArticleVersionErrorCodes,
+  resolveCurrentVersion,
+  versionAuthors,
+  versionHistoryErrorCodes,
+} from './domain/article-version.js';
+export type {
+  AppendAiVersionInput,
+  AppendedArticleVersion,
+  ArticleVersion,
+  CurrentMismatchError,
+  EditArticleVersionError,
+  EditArticleVersionErrorCode,
+  EditArticleVersionInput,
+  NoCurrentError,
+  NotCurrentError,
+  NotInReviewError,
+  TiedCurrentError,
+  UserId,
+  VersionAuthor,
+  VersionHistoryError,
+  VersionHistoryErrorCode,
+} from './domain/article-version.js';
 
 export type { ClockPort } from './ports/clock-port.js';
 

@@ -9,12 +9,19 @@ export type { ArticleStatus };
 /** Id opaco, como o User.id da Fase 0. Quem cria a matéria entrega o id. */
 export type ArticleId = string;
 
-/** Recorte da T04. Os demais campos da seção 6 entram nas tarefas que os usam. */
+/** Id opaco da versão. Quem cria a versão entrega o id. */
+export type ArticleVersionId = string;
+
+/**
+ * Recorte da T04, com o ponteiro da versão atual da T05.
+ * Os demais campos da seção 6 entram nas tarefas que os usam.
+ */
 export type Article = {
   readonly id: ArticleId;
   readonly status: ArticleStatus;
   readonly createdAt: Date;
   readonly updatedAt: Date;
+  readonly currentVersionId: ArticleVersionId | null;
 };
 
 /** Eventos explícitos. Nenhum dispara sozinho. Não há auto_approve. */
@@ -120,12 +127,13 @@ export function createArticle(id: ArticleId, clock: ClockPort): Article {
     status: 'queued',
     createdAt: now,
     updatedAt: now,
+    currentVersionId: null,
   };
 }
 
 /**
- * Sucesso: objeto novo, mesmo id e mesmo createdAt, status de destino,
- * updatedAt igual a uma nova leitura de clock.now().
+ * Sucesso: objeto novo, mesmo id, mesmo createdAt e mesmo currentVersionId,
+ * status de destino, updatedAt igual a uma nova leitura de clock.now().
  * Fora da tabela: Err com illegal_transition. A matéria recebida permanece como entrou.
  */
 export function transitionArticle(
@@ -148,5 +156,6 @@ export function transitionArticle(
     status: next,
     createdAt: article.createdAt,
     updatedAt: clock.now(),
+    currentVersionId: article.currentVersionId,
   });
 }

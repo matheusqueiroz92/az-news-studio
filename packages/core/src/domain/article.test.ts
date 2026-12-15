@@ -88,6 +88,7 @@ function articleIn(status: ArticleStatus): Article {
     status,
     createdAt: new Date(BORN_AT),
     updatedAt: new Date(PRIOR_UPDATE),
+    currentVersionId: null,
   };
 }
 
@@ -97,6 +98,7 @@ function expectIntact(article: Article, status: ArticleStatus): void {
     status,
     createdAt: new Date(BORN_AT),
     updatedAt: new Date(PRIOR_UPDATE),
+    currentVersionId: null,
   });
 }
 
@@ -118,6 +120,7 @@ function expectLegal(
       status: to,
       createdAt: article.createdAt,
       updatedAt: NEXT_TICK,
+      currentVersionId: null,
     },
   });
   if (result.ok) {
@@ -154,6 +157,7 @@ describe('createArticle', () => {
       status: 'queued',
       createdAt: BORN_AT,
       updatedAt: BORN_AT,
+      currentVersionId: null,
     });
   });
 });
@@ -209,11 +213,45 @@ describe('transitionArticle', () => {
         status: 'extracting',
         createdAt: article.createdAt,
         updatedAt: NEXT_TICK,
+        currentVersionId: null,
       },
     });
     if (accepted.ok) {
       expect(accepted.value).not.toBe(article);
     }
     expectIntact(article, 'queued');
+  });
+
+  it('deve preservar currentVersionId em transitionArticle', () => {
+    const article: Article = {
+      ...createArticle(ARTICLE_ID, new FakeClock(BORN_AT)),
+      status: 'rewriting',
+      currentVersionId: 'version-1',
+    };
+    const before = structuredClone(article);
+    const clock = new FakeClock(NEXT_TICK);
+
+    const result = transitionArticle(
+      article,
+      { type: 'complete_rewrite' },
+      clock,
+    );
+
+    expect(clock.nowCount).toBe(1);
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        id: ARTICLE_ID,
+        status: 'in_review',
+        createdAt: article.createdAt,
+        updatedAt: NEXT_TICK,
+        currentVersionId: 'version-1',
+      },
+    });
+    if (result.ok) {
+      expect(result.value).not.toBe(article);
+      expect(result.value.currentVersionId).toBe(article.currentVersionId);
+    }
+    expect(article).toEqual(before);
   });
 });
