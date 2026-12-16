@@ -225,33 +225,39 @@ Status: `queued`, `extracting`, `extraction_failed`, `rewriting`, `rewrite_faile
 
 ### T06 — Invariantes de aprovação e publicação (INV-01, INV-02, INV-04 a INV-07)
 
-- Objetivo: `approve()` e o portão de publicação aplicarem as invariantes da 1A.1.
+- Objetivo: `approveArticle` e o portão de publicação `guardPublication` aplicarem as invariantes da 1A.1.
 - Tipo: [domínio]
 - Papel: ciclo completo.
-- Depende de: T05
+- Depende de: T05, T07
 - Arquivos a criar:
-  - `packages/core/src/domain/approve-article.ts`
-  - `packages/core/src/domain/publish-guards.ts`
-  - `packages/core/src/domain/approve-article.test.ts`
-  - `packages/core/src/domain/publish-guards.test.ts`
-- Testes esperados:
-  - deve exigir `approvedBy` usuário ou `policy:<id>` (INV-01)
-  - deve falhar com `FidelityIssue` `high` sem resolução (INV-01)
-  - deve aprovar com issue `high` já resolvida e com issue `medium` aberta
-  - deve falhar se `similarity.ratio` passa do limite e `manuallyReviewed` é falso (INV-02)
-  - deve aprovar quando o editor marcou revisado manualmente
-  - deve recusar publicar fora de `approved` (INV-04)
-  - deve exigir `publish` ou `future` com data (INV-04)
-  - deve recusar `featuredImage.origin = third_party` (INV-05)
-  - deve aceitar imagem ausente
-  - deve aceitar imagem `own`
-  - deve exigir `inTextCredit` no corpo, ou a nota de omissão, quando a origem é `exclusive_report` ou `exclusive_interview` (INV-06)
-  - deve recusar corpo com linha iniciada por `Fonte:` (INV-07)
-- Critério de pronto: funções puras; `approve()` devolve `Result` e não lança; cobertura no limiar.
+  - `packages/core/src/domain/publish-guards.ts` e `publish-guards.test.ts`
+  - `packages/core/src/domain/approve-article.ts` e `approve-article.test.ts`
+- Arquivos a alterar: `article.ts` (campos `approvedBy`, `approvedAt`, `publishAt`, `featuredImage`, nulos na criação; `FeaturedImage` e `featuredImageOrigins`), `article-version.ts` (cópia dos campos), `article.test.ts`, `article-version.test.ts`, `index.ts`.
+- Desenho:
+  - `approveArticle` aplica INV-01, INV-02 e os checks de INV-05 a INV-07 e só então transita com `approve`. `guardPublication` exige `approved`, repete INV-05 a INV-07 na mesma ordem, transita com `start_publishing` e devolve o status do CMS. Recusa não lê o relógio nem muda a matéria; sucesso lê uma vez, dentro de `transitionArticle`. O `Result` traz o primeiro erro.
+  - Ordem em `approveArticle`: `not_in_review`, `no_current`, `invalid_approved_by`, `invalid_publish_at`, `fidelity_not_checked`, `fidelity_high_unresolved`, `invalid_similarity`, `similarity_not_reviewed`, imagem, crédito exclusivo, linha Fonte:. Ordem em `guardPublication`: `not_approved`, `no_current`, `invalid_publish_at`, imagem, crédito exclusivo, linha Fonte:.
+  - INV-01: `approvedBy` é `/^\S+$/` (usuário, sem prefixo `policy:`) ou `/^policy:\S+$/`; `policy:` sem id recusa. Issues entram com `resolution: fixed | confirmed_true | removed | null`; `null` é aberta. Relatório `null` recusa (`fidelity_not_checked`); lista vazia aprova; `low` e `medium` abertas aprovam.
+  - INV-02: razão e limite vêm no argumento (0,15 não aparece no código); `ratio > threshold` é estrito; NaN e infinito recusam. `manuallyReviewed` é argumento da tentativa, não campo da matéria nem da versão.
+  - INV-04: `resolveCmsPublishStatus(publishAt, now)` decide: ausente, passado ou igual ao relógio vira `publish`; posterior vira `future` com `date`. `approveArticle` guarda `publishAt` sem decidir. Data inválida recusa nos dois.
+  - INV-05: `third_party` recusa com ou sem crédito; `official` exige crédito não vazio depois de `trim`; `own`, `stock`, `generated` e imagem ausente passam.
+  - INV-06: para `exclusive_report` e `exclusive_interview`, basta o `inTextCredit` aparado estar no corpo (inclusão exata, sem normalizar caixa nem acento) ou `omittedExclusiveInfo` ter um item não vazio depois de `trim`. Os outros tipos não passam pela regra.
+  - INV-07: cada linha, depois de tirar espaços à esquerda, `>`, marcador de lista, `#` e abertura de ênfase, recusa se começa por `fonte:` sem diferenciar caixa. Também vale dentro de bloco de código. `Fontes:`, `Fonte :` e `Fonte:` no meio da linha não recusam.
+- Testes esperados: os do desenho do Domain Architect (publish-guards.test.ts e approve-article.test.ts), incluindo:
+  - `not_approved` e `not_in_review` para cada status gerado de `articleStatuses`; `no_current` e `invalid_publish_at` nos dois
+  - `publish` com `publishAt` nulo, passado e igual; `future` com data posterior
+  - imagem: `third_party` com crédito; ausente; `own` com e sem crédito; `official` com crédito; `official` com `null`, `''` e `' '`; `stock` e `generated` sem crédito
+  - crédito exclusivo: trecho exato no corpo; omissão não vazia; recusa com crédito ausente e lista vazia, `['']` e `[' ']`; recusa por diferença de caixa ou acento; trecho na última linha; tipos não exclusivos sem crédito
+  - linha Fonte: em cada forma que recusa e que não recusa
+  - `approvedBy` de usuário e de política; recusas `empty`, `policy_id_missing`, `policy_id_invalid`; `Policy:abc` gravado como veio
+  - fidelidade: high aberta com medium aberta recusa (`unresolvedCount`); high com `fixed`, `confirmed_true` e `removed` aprova; só low aberta aprova; relatório `null` recusa
+  - similaridade: acima do limite recusa; revisado manualmente aprova; igual ao limite aprova; 0,2 com limite 0,5 aprova; NaN e infinito recusam
+  - ordem: dois erros juntos devolvem o primeiro da ordem
+  - sucesso de `guardPublication` mantém `approvedBy`, `publishAt` e `featuredImage`; os quatro campos novos são copiados por `transitionArticle`, `appendAiVersion` e `editArticleVersion`
+- Critério de pronto: funções puras; recusa com relógio em zero e entradas intactas; sucesso com uma leitura; cobertura do `core` no limiar.
 - Requisitos: INV-01, INV-02, INV-04, INV-05, INV-06, INV-07.
-- Commit sugerido: `feat(core): barra aprovação e publicação fora das invariantes`
-
-Corte se passar do teto: `publish-guards.ts` (INV-04 a INV-07) num commit anterior a `approve-article.ts`.
+- Commits, nesta ordem:
+  1. `feat(core): barra a publicação fora das invariantes` — publish-guards, os quatro campos em `Article`, as cópias e os testes da T04 e da T05 atualizados.
+  2. `feat(core): barra a aprovação fora das invariantes` — approve-article e o teste.
 
 ### T07 — Contratos Zod e JSON Schema
 
@@ -440,6 +446,7 @@ Corte se passar do teto: a política de "uma nova tentativa por similaridade" sa
   - deve criar versão `author: human` com o `userId`
   - deve recalcular similaridade e SEO
   - deve copiar a fidelidade anterior como pendente de nova checagem, sem chamar o LLM
+  - deve manter a lista de issues copiada (nunca `null`), porque relatório `null` bloqueia a aprovação com `fidelity_not_checked` (T06)
   - deve recusar sales e matéria fora de `in_review`
   - deve gravar `article.version.edited`
 - Requisitos: UC-05.
@@ -533,6 +540,9 @@ Corte se passar do teto: a política de "uma nova tentativa por similaridade" sa
   - deve apagar os bytes de `article_own_images` depois que o WordPress confirma a mídia, guardando o id da mídia, o alt e o crédito (o banco não acumula imagens já publicadas)
 - Requisitos: UC-09; INV-04; INV-05; imagem própria da 1A.1.
 - Commit sugerido: `feat(core): publica a matéria aprovada no WordPress`
+
+
+Nota da T06: o retry (`publish_failed → publishing`) não passa por `guardPublication`; use `resolveCmsPublishStatus` para decidir `publish` ou `future` também nesse caminho.
 
 ### T23 — HandleCmsPublished
 
