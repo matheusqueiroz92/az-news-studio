@@ -171,6 +171,10 @@ export function appendAiVersion<TOutput>(
       createdAt: input.article.createdAt,
       updatedAt: input.clock.now(),
       currentVersionId: input.versionId,
+      approvedBy: input.article.approvedBy,
+      approvedAt: input.article.approvedAt,
+      publishAt: input.article.publishAt,
+      featuredImage: input.article.featuredImage,
     },
     version: {
       id: input.versionId,
@@ -222,6 +226,10 @@ export function editArticleVersion<TOutput>(
       createdAt: input.article.createdAt,
       updatedAt: input.clock.now(),
       currentVersionId: input.versionId,
+      approvedBy: input.article.approvedBy,
+      approvedAt: input.article.approvedAt,
+      publishAt: input.article.publishAt,
+      featuredImage: input.article.featuredImage,
     },
     version: {
       id: input.versionId,

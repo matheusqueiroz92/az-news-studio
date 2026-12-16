@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { FakeClock } from '../../test/fakes/fake-clock.js';
 import { createArticle, transitionArticle } from './article.js';
-import type { Article, ArticleEventType, ArticleStatus } from './article.js';
+import type {
+  Article,
+  ArticleEventType,
+  ArticleStatus,
+  FeaturedImage,
+} from './article.js';
 
 const ARTICLE_ID = 'article-1';
 const BORN_AT = new Date('2026-11-25T21:18:00.000Z');
@@ -89,6 +94,10 @@ function articleIn(status: ArticleStatus): Article {
     createdAt: new Date(BORN_AT),
     updatedAt: new Date(PRIOR_UPDATE),
     currentVersionId: null,
+    approvedBy: null,
+    approvedAt: null,
+    publishAt: null,
+    featuredImage: null,
   };
 }
 
@@ -99,6 +108,10 @@ function expectIntact(article: Article, status: ArticleStatus): void {
     createdAt: new Date(BORN_AT),
     updatedAt: new Date(PRIOR_UPDATE),
     currentVersionId: null,
+    approvedBy: null,
+    approvedAt: null,
+    publishAt: null,
+    featuredImage: null,
   });
 }
 
@@ -121,6 +134,10 @@ function expectLegal(
       createdAt: article.createdAt,
       updatedAt: NEXT_TICK,
       currentVersionId: null,
+      approvedBy: null,
+      approvedAt: null,
+      publishAt: null,
+      featuredImage: null,
     },
   });
   if (result.ok) {
@@ -158,6 +175,10 @@ describe('createArticle', () => {
       createdAt: BORN_AT,
       updatedAt: BORN_AT,
       currentVersionId: null,
+      approvedBy: null,
+      approvedAt: null,
+      publishAt: null,
+      featuredImage: null,
     });
   });
 });
@@ -214,6 +235,10 @@ describe('transitionArticle', () => {
         createdAt: article.createdAt,
         updatedAt: NEXT_TICK,
         currentVersionId: null,
+        approvedBy: null,
+        approvedAt: null,
+        publishAt: null,
+        featuredImage: null,
       },
     });
     if (accepted.ok) {
@@ -227,6 +252,10 @@ describe('transitionArticle', () => {
       ...createArticle(ARTICLE_ID, new FakeClock(BORN_AT)),
       status: 'rewriting',
       currentVersionId: 'version-1',
+      approvedBy: null,
+      approvedAt: null,
+      publishAt: null,
+      featuredImage: null,
     };
     const before = structuredClone(article);
     const clock = new FakeClock(NEXT_TICK);
@@ -246,11 +275,66 @@ describe('transitionArticle', () => {
         createdAt: article.createdAt,
         updatedAt: NEXT_TICK,
         currentVersionId: 'version-1',
+        approvedBy: null,
+        approvedAt: null,
+        publishAt: null,
+        featuredImage: null,
       },
     });
     if (result.ok) {
       expect(result.value).not.toBe(article);
       expect(result.value.currentVersionId).toBe(article.currentVersionId);
+    }
+    expect(article).toEqual(before);
+  });
+
+  it('deve preservar approvedBy, approvedAt, publishAt e featuredImage em transitionArticle', () => {
+    const approvedAt = new Date('2026-11-25T21:50:00.000Z');
+    const publishAt = new Date('2026-11-26T12:00:00.000Z');
+    const featuredImage: FeaturedImage = {
+      assetId: 'asset-1',
+      origin: 'own',
+      credit: 'Foto da redação',
+    };
+    const article: Article = {
+      ...createArticle(ARTICLE_ID, new FakeClock(BORN_AT)),
+      status: 'approved',
+      currentVersionId: 'version-1',
+      approvedBy: 'user-1',
+      approvedAt,
+      publishAt,
+      featuredImage,
+    };
+    const before = structuredClone(article);
+    const clock = new FakeClock(NEXT_TICK);
+
+    const result = transitionArticle(
+      article,
+      { type: 'start_publishing' },
+      clock,
+    );
+
+    expect(clock.nowCount).toBe(1);
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        id: ARTICLE_ID,
+        status: 'publishing',
+        createdAt: article.createdAt,
+        updatedAt: NEXT_TICK,
+        currentVersionId: 'version-1',
+        approvedBy: 'user-1',
+        approvedAt,
+        publishAt,
+        featuredImage,
+      },
+    });
+    if (result.ok) {
+      expect(result.value).not.toBe(article);
+      expect(result.value.approvedBy).toBe(article.approvedBy);
+      expect(result.value.approvedAt).toBe(article.approvedAt);
+      expect(result.value.publishAt).toBe(article.publishAt);
+      expect(result.value.featuredImage).toBe(article.featuredImage);
     }
     expect(article).toEqual(before);
   });

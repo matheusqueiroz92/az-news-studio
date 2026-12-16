@@ -9,6 +9,7 @@ export {
   articleStatuses,
   articleTransitionErrorCodes,
   createArticle,
+  featuredImageOrigins,
   transitionArticle,
 } from './domain/article.js';
 export type {
@@ -20,6 +21,8 @@ export type {
   ArticleTransitionError,
   ArticleTransitionErrorCode,
   ArticleVersionId,
+  FeaturedImage,
+  FeaturedImageOrigin,
   IllegalArticleTransitionError,
 } from './domain/article.js';
 
@@ -48,6 +51,33 @@ export type {
   VersionHistoryError,
   VersionHistoryErrorCode,
 } from './domain/article-version.js';
+
+export {
+  checkExclusiveCredit,
+  checkFeaturedImage,
+  checkNoFonteLine,
+  exclusiveCreditErrorCodes,
+  featuredImageErrorCodes,
+  fonteLineErrorCodes,
+  guardPublication,
+  invalidPublishAtErrorCodes,
+  publishGuardErrorCodes,
+  resolveCmsPublishStatus,
+} from './domain/publish-guards.js';
+export type {
+  CmsPublishStatus,
+  ExclusiveCreditError,
+  FeaturedImageCreditMissingError,
+  FeaturedImageError,
+  FeaturedImageErrorCode,
+  FeaturedImageThirdPartyError,
+  FonteLineError,
+  GuardPublicationInput,
+  InvalidPublishAtError,
+  NotApprovedError,
+  PublicationStart,
+  PublishGuardError,
+} from './domain/publish-guards.js';
 
 export type { ClockPort } from './ports/clock-port.js';
 

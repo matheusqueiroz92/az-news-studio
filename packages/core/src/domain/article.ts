@@ -12,9 +12,25 @@ export type ArticleId = string;
 /** Id opaco da versão. Quem cria a versão entrega o id. */
 export type ArticleVersionId = string;
 
+export const featuredImageOrigins = [
+  'own',
+  'official',
+  'stock',
+  'generated',
+  'third_party',
+] as const;
+
+export type FeaturedImageOrigin = (typeof featuredImageOrigins)[number];
+
+export type FeaturedImage = {
+  readonly assetId: string;
+  readonly origin: FeaturedImageOrigin;
+  readonly credit: string | null;
+};
+
 /**
- * Recorte da T04, com o ponteiro da versão atual da T05.
- * Os demais campos da seção 6 entram nas tarefas que os usam.
+ * Matéria. approvedBy, approvedAt, publishAt e featuredImage nascem nulos.
+ * A aprovação grava os três primeiros; a imagem só é lida na publicação.
  */
 export type Article = {
   readonly id: ArticleId;
@@ -22,6 +38,10 @@ export type Article = {
   readonly createdAt: Date;
   readonly updatedAt: Date;
   readonly currentVersionId: ArticleVersionId | null;
+  readonly approvedBy: string | null;
+  readonly approvedAt: Date | null;
+  readonly publishAt: Date | null;
+  readonly featuredImage: FeaturedImage | null;
 };
 
 /** Eventos explícitos. Nenhum dispara sozinho. Não há auto_approve. */
@@ -118,7 +138,7 @@ const transitions: Record<
   discarded: {},
 };
 
-/** Nasce queued. Uma única leitura do relógio vale para as duas datas. */
+/** Nasce queued, com os quatro campos de publicação nulos. Uma leitura do relógio vale para as duas datas. */
 export function createArticle(id: ArticleId, clock: ClockPort): Article {
   const now = clock.now();
 
@@ -128,12 +148,17 @@ export function createArticle(id: ArticleId, clock: ClockPort): Article {
     createdAt: now,
     updatedAt: now,
     currentVersionId: null,
+    approvedBy: null,
+    approvedAt: null,
+    publishAt: null,
+    featuredImage: null,
   };
 }
 
 /**
- * Sucesso: objeto novo, mesmo id, mesmo createdAt e mesmo currentVersionId,
- * status de destino, updatedAt igual a uma nova leitura de clock.now().
+ * Sucesso: objeto novo, mesmo id, mesmo createdAt, mesmo currentVersionId
+ * e os quatro campos de publicação. Status de destino e updatedAt de uma
+ * nova leitura de clock.now().
  * Fora da tabela: Err com illegal_transition. A matéria recebida permanece como entrou.
  */
 export function transitionArticle(
@@ -157,5 +182,9 @@ export function transitionArticle(
     createdAt: article.createdAt,
     updatedAt: clock.now(),
     currentVersionId: article.currentVersionId,
+    approvedBy: article.approvedBy,
+    approvedAt: article.approvedAt,
+    publishAt: article.publishAt,
+    featuredImage: article.featuredImage,
   });
 }

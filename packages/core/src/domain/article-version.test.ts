@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { FakeClock } from '../../test/fakes/fake-clock.js';
 import { articleStatuses } from './article.js';
-import type { Article, ArticleId, ArticleStatus } from './article.js';
+import type {
+  Article,
+  ArticleId,
+  ArticleStatus,
+  FeaturedImage,
+} from './article.js';
 import {
   appendAiVersion,
   editArticleVersion,
@@ -90,6 +95,10 @@ function articleIn(
     createdAt: new Date(BORN_AT),
     updatedAt: new Date(PRIOR_UPDATE),
     currentVersionId,
+    approvedBy: null,
+    approvedAt: null,
+    publishAt: null,
+    featuredImage: null,
   };
 }
 
@@ -254,6 +263,10 @@ describe('appendAiVersion', () => {
           createdAt: article.createdAt,
           updatedAt: NEXT_TICK,
           currentVersionId: VERSION_A,
+          approvedBy: null,
+          approvedAt: null,
+          publishAt: null,
+          featuredImage: null,
         },
         version: {
           id: VERSION_A,
@@ -306,6 +319,10 @@ describe('appendAiVersion', () => {
           createdAt: article.createdAt,
           updatedAt: NEXT_TICK,
           currentVersionId: VERSION_NEW,
+          approvedBy: null,
+          approvedAt: null,
+          publishAt: null,
+          featuredImage: null,
         },
         version: {
           id: VERSION_NEW,
@@ -371,6 +388,10 @@ describe('editArticleVersion', () => {
           createdAt: article.createdAt,
           updatedAt: NEXT_TICK,
           currentVersionId: VERSION_NEW,
+          approvedBy: null,
+          approvedAt: null,
+          publishAt: null,
+          featuredImage: null,
         },
         version: {
           id: VERSION_NEW,
@@ -574,12 +595,7 @@ describe('editArticleVersion', () => {
       body: 'Não grava.',
     };
     const own = aiVersion(VERSION_A, 1, ownOutput);
-    const foreign = aiVersion(
-      own.id,
-      1,
-      foreignOutput,
-      OTHER_ARTICLE_ID,
-    );
+    const foreign = aiVersion(own.id, 1, foreignOutput, OTHER_ARTICLE_ID);
     const versions = [own];
     const article = articleIn('in_review', own.id);
     const clock = new FakeClock(NEXT_TICK);
@@ -704,6 +720,10 @@ describe('resolveCurrentVersion', () => {
           createdAt: article.createdAt,
           updatedAt: NEXT_TICK,
           currentVersionId: VERSION_NEW,
+          approvedBy: null,
+          approvedAt: null,
+          publishAt: null,
+          featuredImage: null,
         },
         version: {
           id: VERSION_NEW,
@@ -724,5 +744,144 @@ describe('resolveCurrentVersion', () => {
     expect(versions[1]).toBe(own);
     expectInputsIntact(held);
     expect(nextOutput).toEqual(beforeNextOutput);
+  });
+});
+
+function articleWithPublication(
+  status: ArticleStatus,
+  currentVersionId: ArticleVersionId | null,
+): Article {
+  return {
+    ...articleIn(status, currentVersionId),
+    approvedBy: 'policy:regra-1',
+    approvedAt: new Date('2026-11-25T21:50:00.000Z'),
+    publishAt: new Date('2026-11-26T12:00:00.000Z'),
+    featuredImage: {
+      assetId: 'asset-1',
+      origin: 'stock',
+      credit: null,
+    } satisfies FeaturedImage,
+  };
+}
+
+describe('cópia dos campos de publicação', () => {
+  it('deve preservar approvedBy, approvedAt, publishAt e featuredImage em appendAiVersion', () => {
+    const output: TestOutput = {
+      title: 'Versão que preserva a publicação',
+      body: 'O corpo novo não mexe nos quatro campos.',
+    };
+    const article = articleWithPublication('rewriting', null);
+    const versions: readonly ArticleVersion<TestOutput>[] = [];
+    const clock = new FakeClock(NEXT_TICK);
+    const held = hold(article, versions);
+    const beforeOutput = structuredClone(output);
+
+    const result = appendAiVersion({
+      article,
+      versions,
+      output,
+      versionId: VERSION_NEW,
+      clock,
+    });
+
+    expect(clock.nowCount).toBe(1);
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        article: {
+          id: ARTICLE_ID,
+          status: 'rewriting',
+          createdAt: article.createdAt,
+          updatedAt: NEXT_TICK,
+          currentVersionId: VERSION_NEW,
+          approvedBy: article.approvedBy,
+          approvedAt: article.approvedAt,
+          publishAt: article.publishAt,
+          featuredImage: article.featuredImage,
+        },
+        version: {
+          id: VERSION_NEW,
+          articleId: ARTICLE_ID,
+          number: 1,
+          author: 'ai',
+          createdBy: null,
+          output,
+        },
+      },
+    });
+    if (result.ok) {
+      expect(result.value.article).not.toBe(article);
+      expect(result.value.article.approvedBy).toBe(article.approvedBy);
+      expect(result.value.article.approvedAt).toBe(article.approvedAt);
+      expect(result.value.article.publishAt).toBe(article.publishAt);
+      expect(result.value.article.featuredImage).toBe(article.featuredImage);
+      expect(result.value.version.output).toBe(output);
+    }
+    expectInputsIntact(held);
+    expect(output).toEqual(beforeOutput);
+  });
+
+  it('deve preservar approvedBy, approvedAt, publishAt e featuredImage em editArticleVersion', () => {
+    const output: TestOutput = {
+      title: 'Edição que preserva a publicação',
+      body: 'O corpo editado também não mexe nos quatro campos.',
+    };
+    const current = aiVersion(VERSION_A, 1, {
+      title: 'Atual',
+      body: 'Texto atual.',
+    });
+    const versions = [current];
+    const article = articleWithPublication('in_review', current.id);
+    const clock = new FakeClock(NEXT_TICK);
+    const held = hold(article, versions);
+    const beforeOutput = structuredClone(output);
+
+    const result = editArticleVersion({
+      article,
+      versions,
+      current,
+      output,
+      userId: EDITOR_ID,
+      versionId: VERSION_B,
+      clock,
+    });
+
+    expect(clock.nowCount).toBe(1);
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        article: {
+          id: ARTICLE_ID,
+          status: 'in_review',
+          createdAt: article.createdAt,
+          updatedAt: NEXT_TICK,
+          currentVersionId: VERSION_B,
+          approvedBy: article.approvedBy,
+          approvedAt: article.approvedAt,
+          publishAt: article.publishAt,
+          featuredImage: article.featuredImage,
+        },
+        version: {
+          id: VERSION_B,
+          articleId: ARTICLE_ID,
+          number: 2,
+          author: 'human',
+          createdBy: EDITOR_ID,
+          output,
+        },
+      },
+    });
+    if (result.ok) {
+      expect(result.value.article).not.toBe(article);
+      expect(result.value.version).not.toBe(current);
+      expect(result.value.article.approvedBy).toBe(article.approvedBy);
+      expect(result.value.article.approvedAt).toBe(article.approvedAt);
+      expect(result.value.article.publishAt).toBe(article.publishAt);
+      expect(result.value.article.featuredImage).toBe(article.featuredImage);
+      expect(result.value.version.output).toBe(output);
+    }
+    expect(versions[0]).toBe(current);
+    expectInputsIntact(held);
+    expect(output).toEqual(beforeOutput);
   });
 });
