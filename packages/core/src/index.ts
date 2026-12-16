@@ -4,6 +4,81 @@ export type { Err, Ok, Result } from './shared/result.js';
 export { isRole, roles } from './domain/role.js';
 export type { Role } from './domain/role.js';
 
+export {
+  articleEventTypes,
+  articleStatuses,
+  articleTransitionErrorCodes,
+  createArticle,
+  featuredImageOrigins,
+  transitionArticle,
+} from './domain/article.js';
+export type {
+  Article,
+  ArticleEvent,
+  ArticleEventType,
+  ArticleId,
+  ArticleStatus,
+  ArticleTransitionError,
+  ArticleTransitionErrorCode,
+  ArticleVersionId,
+  FeaturedImage,
+  FeaturedImageOrigin,
+  IllegalArticleTransitionError,
+} from './domain/article.js';
+
+export {
+  appendAiVersion,
+  editArticleVersion,
+  editArticleVersionErrorCodes,
+  resolveCurrentVersion,
+  versionAuthors,
+  versionHistoryErrorCodes,
+} from './domain/article-version.js';
+export type {
+  AppendAiVersionInput,
+  AppendedArticleVersion,
+  ArticleVersion,
+  CurrentMismatchError,
+  EditArticleVersionError,
+  EditArticleVersionErrorCode,
+  EditArticleVersionInput,
+  NoCurrentError,
+  NotCurrentError,
+  NotInReviewError,
+  TiedCurrentError,
+  UserId,
+  VersionAuthor,
+  VersionHistoryError,
+  VersionHistoryErrorCode,
+} from './domain/article-version.js';
+
+export {
+  checkExclusiveCredit,
+  checkFeaturedImage,
+  checkNoFonteLine,
+  exclusiveCreditErrorCodes,
+  featuredImageErrorCodes,
+  fonteLineErrorCodes,
+  guardPublication,
+  invalidPublishAtErrorCodes,
+  publishGuardErrorCodes,
+  resolveCmsPublishStatus,
+} from './domain/publish-guards.js';
+export type {
+  CmsPublishStatus,
+  ExclusiveCreditError,
+  FeaturedImageCreditMissingError,
+  FeaturedImageError,
+  FeaturedImageErrorCode,
+  FeaturedImageThirdPartyError,
+  FonteLineError,
+  GuardPublicationInput,
+  InvalidPublishAtError,
+  NotApprovedError,
+  PublicationStart,
+  PublishGuardError,
+} from './domain/publish-guards.js';
+
 export type { ClockPort } from './ports/clock-port.js';
 
 export { cmsErrorCodes } from './ports/cms-error.js';
